@@ -21,6 +21,11 @@ public class MichaelMovement : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
 
+        if (playerCamera == null && Camera.main != null)
+        {
+            playerCamera = Camera.main.transform;
+        }
+
         // Kunci kursor mouse di tengah layar pas main
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -35,7 +40,10 @@ public class MichaelMovement : MonoBehaviour
         xRotation -= mouseY;
         xRotation = Mathf.Clamp(xRotation, -85f, 85f);
 
-        playerCamera.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+        if (playerCamera != null)
+        {
+            playerCamera.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+        }
         transform.Rotate(Vector3.up * mouseX);
 
         // 2. Jalan pakai WASD & Lari pakai Shift
