@@ -12,6 +12,7 @@ public class MichaelMovement : MonoBehaviour
     [Header("Kamera")]
     public Transform playerCamera;
     public float mouseSensitivity = 2f;
+    public bool hideOwnSpriteOnPlay = true;
 
     private CharacterController controller;
     private Vector3 velocity;
@@ -24,6 +25,15 @@ public class MichaelMovement : MonoBehaviour
         if (playerCamera == null && Camera.main != null)
         {
             playerCamera = Camera.main.transform;
+        }
+
+        if (hideOwnSpriteOnPlay)
+        {
+            SpriteRenderer sr = GetComponent<SpriteRenderer>();
+            if (sr != null)
+            {
+                sr.enabled = false;
+            }
         }
 
         // Kunci kursor mouse di tengah layar pas main
