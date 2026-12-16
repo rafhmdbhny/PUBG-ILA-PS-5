@@ -13,6 +13,8 @@ public class SniperScope : MonoBehaviour
     [SerializeField] private GameObject hipfireCrosshairUI;
 
     [Header("Pengaturan Zoom & Transisi")]
+    [Tooltip("0 = Klik Kiri, 1 = Klik Kanan")]
+    [SerializeField] private int scopeMouseButton = 0;
     [SerializeField] private float scopedFov = 18f;
     [SerializeField] private float minScopedFov = 8f;
     [SerializeField] private float maxScopedFov = 35f;
@@ -29,6 +31,8 @@ public class SniperScope : MonoBehaviour
     private Renderer[] weaponRenderers;
     private bool isScoped;
     private bool scopeActiveVisuals;
+
+    public bool IsScoped => isScoped;
 
     private void Start()
     {
@@ -65,14 +69,14 @@ public class SniperScope : MonoBehaviour
     {
         if (toggleMode)
         {
-            if (Input.GetMouseButtonDown(1))
+            if (Input.GetMouseButtonDown(scopeMouseButton))
             {
                 isScoped = !isScoped;
             }
         }
         else
         {
-            isScoped = Input.GetMouseButton(1);
+            isScoped = Input.GetMouseButton(scopeMouseButton);
         }
 
         if (isScoped)
