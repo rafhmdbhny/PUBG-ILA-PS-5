@@ -14,7 +14,7 @@ public class SniperScope : MonoBehaviour
 
     [Header("Pengaturan Zoom & Transisi")]
     [Tooltip("0 = Klik Kiri, 1 = Klik Kanan")]
-    [SerializeField] private int scopeMouseButton = 0;
+    [SerializeField] private int scopeMouseButton = 1;
     [SerializeField] private float scopedFov = 18f;
     [SerializeField] private float minScopedFov = 8f;
     [SerializeField] private float maxScopedFov = 35f;

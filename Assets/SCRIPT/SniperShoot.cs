@@ -17,7 +17,7 @@ public class SniperShoot : MonoBehaviour
 
     [Header("Pengaturan Tembak")]
     [Tooltip("0 = Klik Kiri, 1 = Klik Kanan")]
-    [SerializeField] private int shootMouseButton = 1;
+    [SerializeField] private int shootMouseButton = 0;
     [SerializeField] private float fireCooldown = 0.8f;
     [SerializeField] private float bulletSpeed = 100f;
     [SerializeField] private float maxAimDistance = 300f;
