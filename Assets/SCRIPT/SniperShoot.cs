@@ -19,7 +19,7 @@ public class SniperShoot : MonoBehaviour
     [Tooltip("0 = Klik Kiri, 1 = Klik Kanan")]
     [SerializeField] private int shootMouseButton = 0;
     [SerializeField] private float fireCooldown = 0.8f;
-    [SerializeField] private float bulletSpeed = 100f;
+    [SerializeField] private float bulletSpeed = 50f;
     [SerializeField] private float maxAimDistance = 300f;
 
     [Header("Efek Recoil Senjata")]
@@ -93,7 +93,13 @@ public class SniperShoot : MonoBehaviour
             weaponTransform.localPosition -= new Vector3(0f, 0f, recoilKickBack);
         }
 
-        if (bulletPrefab == null || playerCamera == null)
+        if (bulletPrefab == null)
+        {
+            Debug.LogWarning("SniperShoot: Bullet Prefab belum diisi di Inspector!");
+            return;
+        }
+
+        if (playerCamera == null)
         {
             return;
         }
@@ -112,7 +118,7 @@ public class SniperShoot : MonoBehaviour
         bool isWeaponHiddenByScope = IsWeaponHidden();
         Vector3 spawnPos = (!isWeaponHiddenByScope && muzzlePoint != null)
             ? muzzlePoint.position
-            : playerCamera.transform.position + playerCamera.transform.forward * 0.6f;
+            : playerCamera.transform.position + playerCamera.transform.forward * 1.2f - playerCamera.transform.up * 0.08f;
 
         Vector3 shootDir = (targetPoint - spawnPos).normalized;
         GameObject bulletObj = Instantiate(bulletPrefab, spawnPos, Quaternion.LookRotation(shootDir));

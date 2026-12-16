@@ -685,7 +685,7 @@ MonoBehaviour:
   shootVolume: 1
   shootMouseButton: 0
   fireCooldown: 0.8
-  bulletSpeed: 100
+  bulletSpeed: 50
   maxAimDistance: 300
   recoilKickBack: 0.2
   recoilRecoverySpeed: 8
