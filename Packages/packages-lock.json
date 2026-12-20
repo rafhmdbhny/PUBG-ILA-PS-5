@@ -1,5 +1,14 @@
 {
   "dependencies": {
+    "com.akryst.unity-discord-rpc": {
+      "version": "https://github.com/Akryst/Unity-Discord-RPC.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.0.2"
+      },
+      "hash": "930497466a9e96beb3dd9e8f556d1344980b86a9"
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 1,

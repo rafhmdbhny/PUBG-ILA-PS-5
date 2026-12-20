@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.akryst.unity-discord-rpc": "https://github.com/Akryst/Unity-Discord-RPC.git",
     "com.unity.ai.assistant": "2.23.0-pre.1",
     "com.unity.ai.inference": "2.6.1",
     "com.unity.ai.navigation": "2.0.11",
