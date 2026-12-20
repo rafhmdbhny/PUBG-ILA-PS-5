@@ -1045,6 +1045,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 564177462}
+  - component: {fileID: 564177463}
+  - component: {fileID: 564177464}
   m_Layer: 0
   m_Name: TOMBOL Dalam
   m_TagString: Untagged
@@ -1061,7 +1063,7 @@ Transform:
   m_GameObject: {fileID: 564177461}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.99999994, z: -0, w: -0.00037082005}
-  m_LocalPosition: {x: -14.41, y: 4.32732, z: -26.71}
+  m_LocalPosition: {x: -16.5, y: 4.32732, z: -26.71}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1069,6 +1071,41 @@ Transform:
   - {fileID: 997159283}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 180.042, z: 0}
+--- !u!65 &564177463
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564177461}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.4, y: 3.5, z: 2.0}
+  m_Center: {x: -0.025859892, y: -1.5, z: 1.3}
+--- !u!114 &564177464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564177461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7b616fddb37b444c92e1c4ce2ce79c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TombolPintu
+  animatorPintu: {fileID: 922873786}
+  namaParameter: IsOpen
 --- !u!1 &724381472
 GameObject:
   m_ObjectHideFlags: 0
@@ -1863,6 +1900,7 @@ GameObject:
   m_Component:
   - component: {fileID: 922873784}
   - component: {fileID: 922873785}
+  - component: {fileID: 922873786}
   m_Layer: 0
   m_Name: PintuGanda
   m_TagString: Untagged
@@ -1879,7 +1917,7 @@ Transform:
   m_GameObject: {fileID: 922873783}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -13.165859, y: -0.6349399, z: -14.21755}
+  m_LocalPosition: {x: -13.46, y: -0.6349399, z: -14.21755}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1904,10 +1942,32 @@ BoxCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!95 &922873786
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 922873783}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: ff2d9f7d7f9c3f64495ed343cdf667a5, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &991176544
 GameObject:
   m_ObjectHideFlags: 0
@@ -2629,8 +2689,8 @@ Transform:
   m_GameObject: {fileID: 1165598871}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -4.0703907, y: 1.75821, z: 0.19985008}
-  m_LocalScale: {x: 4.3831334, y: 7.664207, z: 0.2597}
+  m_LocalPosition: {x: -4.009, y: 1.7813, z: 0.35}
+  m_LocalScale: {x: 4.2504506, y: 7.7099357, z: 0.2597}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 922873784}
@@ -2796,6 +2856,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1270895352}
+  - component: {fileID: 1270895353}
+  - component: {fileID: 1270895354}
   m_Layer: 0
   m_Name: TOMBOL Luar
   m_TagString: Untagged
@@ -2812,7 +2874,7 @@ Transform:
   m_GameObject: {fileID: 1270895351}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -14.41205, y: 4.32732, z: -27.1287}
+  m_LocalPosition: {x: -17.11, y: 4.32732, z: -27.1287}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2820,6 +2882,41 @@ Transform:
   - {fileID: 852819631}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1270895353
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270895351}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.4, y: 3.5, z: 2.0}
+  m_Center: {x: 0, y: -1.5, z: 1.3}
+--- !u!114 &1270895354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270895351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7b616fddb37b444c92e1c4ce2ce79c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TombolPintu
+  animatorPintu: {fileID: 922873786}
+  namaParameter: IsOpen
 --- !u!1 &1318593894
 GameObject:
   m_ObjectHideFlags: 0
@@ -3178,8 +3275,8 @@ Transform:
   m_GameObject: {fileID: 1592767844}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.38850975, y: 1.7671099, z: 0.12985039}
-  m_LocalScale: {x: 3.9370034, y: 7.681841, z: 0.2597}
+  m_LocalPosition: {x: 0.4561, y: 1.8267, z: 0.49}
+  m_LocalScale: {x: 4.559529, y: 7.8009453, z: 0.2597}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 922873784}
