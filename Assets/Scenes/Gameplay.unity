@@ -438,7 +438,7 @@ MonoBehaviour:
   walkSpeed: 6
   sprintSpeed: 10
   jumpHeight: 1.5
-  gravity: -20
+  gravity: -30
   playerCamera: {fileID: 991176547}
   mouseSensitivity: 2
   hideOwnSpriteOnPlay: 1
