@@ -6,8 +6,8 @@ public class MichaelMovement : MonoBehaviour
     [Header("Gerakan")]
     public float walkSpeed = 6f;
     public float sprintSpeed = 10f;
-    public float jumpHeight = 1.5f;
-    public float gravity = -20f;
+    public float jumpHeight = 1.8f;
+    public float gravity = -30f; // Lebih cepat turunnya, nggak kerasa melayang
 
     [Header("Kamera")]
     public Transform playerCamera;
@@ -17,6 +17,12 @@ public class MichaelMovement : MonoBehaviour
     private CharacterController controller;
     private Vector3 velocity;
     private float xRotation = 0f;
+
+    // Tambahan untuk menghilangkan jeda lompat
+    private float coyoteTime = 0.15f;
+    private float coyoteTimeCounter;
+    private float jumpBufferTime = 0.15f;
+    private float jumpBufferCounter;
 
     void Start()
     {
@@ -30,13 +36,9 @@ public class MichaelMovement : MonoBehaviour
         if (hideOwnSpriteOnPlay)
         {
             SpriteRenderer sr = GetComponent<SpriteRenderer>();
-            if (sr != null)
-            {
-                sr.enabled = false;
-            }
+            if (sr != null) sr.enabled = false;
         }
 
-        // Kunci kursor mouse di tengah layar pas main
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -64,15 +66,34 @@ public class MichaelMovement : MonoBehaviour
         Vector3 move = transform.right * x + transform.forward * z;
         controller.Move(move * currentSpeed * Time.deltaTime);
 
-        // 3. Lompat pakai Spasi & Gravitasi
-        if (controller.isGrounded && velocity.y < 0)
+        // 3. Lompat Responsif (Coyote Time + Jump Buffer)
+        if (controller.isGrounded)
         {
-            velocity.y = -2f;
+            coyoteTimeCounter = coyoteTime;
+            if (velocity.y < 0)
+            {
+                velocity.y = -2f;
+            }
+        }
+        else
+        {
+            coyoteTimeCounter -= Time.deltaTime;
         }
 
-       if (Input.GetKeyDown(KeyCode.Space) && controller.isGrounded)
+        if (Input.GetButtonDown("Jump"))
+        {
+            jumpBufferCounter = jumpBufferTime;
+        }
+        else
+        {
+            jumpBufferCounter -= Time.deltaTime;
+        }
+
+        if (jumpBufferCounter > 0f && coyoteTimeCounter > 0f)
         {
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            jumpBufferCounter = 0f;
+            coyoteTimeCounter = 0f;
         }
 
         velocity.y += gravity * Time.deltaTime;
