@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem; // Untuk Unity 6 New Input System
 
@@ -6,6 +7,12 @@ public class TombolPintu : MonoBehaviour
     [Header("Hubungkan PintuGanda ke sini")]
     public Animator animatorPintu;
     public string namaParameter = "IsOpen";
+
+    [Header("UI Prompt Tombol E")]
+    public GameObject uiTombolE;
+    public TMP_Text labelTombolE;
+    public string teksBuka = "BUKA PINTU";
+    public string teksTutup = "TUTUP PINTU";
 
     private bool pemainDiDekatTombol = false;
     private BoxCollider triggerCollider;
@@ -25,15 +32,28 @@ public class TombolPintu : MonoBehaviour
         body.constraints = RigidbodyConstraints.FreezeAll;
     }
 
+    private void Start()
+    {
+        if (uiTombolE != null)
+        {
+            uiTombolE.SetActive(false);
+        }
+    }
+
     private void Update()
     {
-        // Kalau pemain ada di dekat tombol dan menekan huruf E
+        // Kalau pemain ada di dalam area trigger tombol dan menekan huruf E
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
-            if ( CekPemainDiAreaTrigger())
-            {
-                TekanTombol();
-            }
+            CobaTekanTombol();
+        }
+    }
+
+    public void CobaTekanTombol()
+    {
+        if (CekPemainDiAreaTrigger())
+        {
+            TekanTombol();
         }
     }
 
@@ -41,9 +61,8 @@ public class TombolPintu : MonoBehaviour
     {
         if (triggerCollider == null)
         {
-            pemainDiDekatTombol= false;
+            pemainDiDekatTombol = false;
             return false;
-
         }
 
         Vector3 worldCenter = transform.TransformPoint(triggerCollider.center);
@@ -58,6 +77,7 @@ public class TombolPintu : MonoBehaviour
             }
         }
 
+        pemainDiDekatTombol = false;
         return false;
     }
 
@@ -69,17 +89,7 @@ public class TombolPintu : MonoBehaviour
             return;
         }
 
-        AnimatorControllerParameter parameterBool = null;
-        foreach (AnimatorControllerParameter parameter in animatorPintu.parameters)
-        {
-            if (parameter.type == AnimatorControllerParameterType.Bool &&
-                string.Equals(parameter.name, namaParameter, System.StringComparison.OrdinalIgnoreCase))
-            {
-                parameterBool = parameter;
-                break;
-            }
-        }
-
+        AnimatorControllerParameter parameterBool = CariParameterBool();
         if (parameterBool == null)
         {
             Debug.LogError($"Animator PintuGanda tidak memiliki parameter Bool yang cocok dengan '{namaParameter}'.", this);
@@ -92,9 +102,37 @@ public class TombolPintu : MonoBehaviour
         }
 
         // Toggle: kalau tertutup jadi terbuka, kalau terbuka jadi tertutup
-        bool statusSekarang = animatorPintu.GetBool(parameterBool.name);
-        animatorPintu.SetBool(parameterBool.name, !statusSekarang);
-        Debug.Log($"Status pintu diminta: {parameterBool.name} = {!statusSekarang}", this);
+        bool statusBaru = !animatorPintu.GetBool(parameterBool.name);
+        animatorPintu.SetBool(parameterBool.name, statusBaru);
+        PerbaruiLabelUI(statusBaru);
+        Debug.Log($"Status pintu diminta: {parameterBool.name} = {statusBaru}", this);
+    }
+
+    private AnimatorControllerParameter CariParameterBool()
+    {
+        if (animatorPintu == null)
+        {
+            return null;
+        }
+
+        foreach (AnimatorControllerParameter parameter in animatorPintu.parameters)
+        {
+            if (parameter.type == AnimatorControllerParameterType.Bool &&
+                string.Equals(parameter.name, namaParameter, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return parameter;
+            }
+        }
+
+        return null;
+    }
+
+    private void PerbaruiLabelUI(bool sedangTerbuka)
+    {
+        if (labelTombolE != null)
+        {
+            labelTombolE.text = sedangTerbuka ? teksTutup : teksBuka;
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -102,7 +140,17 @@ public class TombolPintu : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             pemainDiDekatTombol = true;
-            Debug.Log("Tekan E untuk buka/tutup pintu");
+
+            AnimatorControllerParameter parameterBool = CariParameterBool();
+            if (parameterBool != null)
+            {
+                PerbaruiLabelUI(animatorPintu.GetBool(parameterBool.name));
+            }
+
+            if (uiTombolE != null)
+            {
+                uiTombolE.SetActive(true);
+            }
         }
     }
 
@@ -111,6 +159,11 @@ public class TombolPintu : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             pemainDiDekatTombol = false;
+
+            if (uiTombolE != null)
+            {
+                uiTombolE.SetActive(false);
+            }
         }
     }
 }
