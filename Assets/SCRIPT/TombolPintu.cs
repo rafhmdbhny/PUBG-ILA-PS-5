@@ -14,7 +14,6 @@ public class TombolPintu : MonoBehaviour
     public string teksBuka = "BUKA PINTU";
     public string teksTutup = "TUTUP PINTU";
 
-    private bool pemainDiDekatTombol = false;
     private BoxCollider triggerCollider;
 
     private void Awake()
@@ -61,7 +60,6 @@ public class TombolPintu : MonoBehaviour
     {
         if (triggerCollider == null)
         {
-            pemainDiDekatTombol = false;
             return false;
         }
 
@@ -72,12 +70,10 @@ public class TombolPintu : MonoBehaviour
         {
             if (hit.CompareTag("Player"))
             {
-                pemainDiDekatTombol = true;
                 return true;
             }
         }
 
-        pemainDiDekatTombol = false;
         return false;
     }
 
@@ -139,8 +135,6 @@ public class TombolPintu : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            pemainDiDekatTombol = true;
-
             AnimatorControllerParameter parameterBool = CariParameterBool();
             if (parameterBool != null)
             {
@@ -158,8 +152,6 @@ public class TombolPintu : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
-            pemainDiDekatTombol = false;
-
             if (uiTombolE != null)
             {
                 uiTombolE.SetActive(false);
