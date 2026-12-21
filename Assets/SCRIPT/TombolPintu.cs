@@ -30,7 +30,7 @@ public class TombolPintu : MonoBehaviour
         // Kalau pemain ada di dekat tombol dan menekan huruf E
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
-            if (pemainDiDekatTombol || CekPemainDiAreaTrigger())
+            if ( CekPemainDiAreaTrigger())
             {
                 TekanTombol();
             }
@@ -41,7 +41,9 @@ public class TombolPintu : MonoBehaviour
     {
         if (triggerCollider == null)
         {
+            pemainDiDekatTombol= false;
             return false;
+
         }
 
         Vector3 worldCenter = transform.TransformPoint(triggerCollider.center);
