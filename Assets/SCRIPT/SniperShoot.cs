@@ -1,4 +1,8 @@
+using System.Collections;
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(AudioSource))]
 public class SniperShoot : MonoBehaviour
@@ -22,13 +26,41 @@ public class SniperShoot : MonoBehaviour
     [SerializeField] private float bulletSpeed = 50f;
     [SerializeField] private float maxAimDistance = 300f;
 
+    [Header("Amunisi, Reload & HUD Persona")]
+    [SerializeField] private int magazineSize = 5;
+    [SerializeField] private int reserveAmmo = 25;
+    [SerializeField] private float reloadDuration = 1.45f;
+    [SerializeField] private TMP_Text ammoCountText;
+    [SerializeField] private TMP_Text ammoStatusText;
+    [SerializeField] private Image chamberCooldownFill;
+    [SerializeField] private RectTransform ammoWidgetTransform;
+
     [Header("Efek Recoil Senjata")]
     [SerializeField] private float recoilKickBack = 0.2f;
     [SerializeField] private float recoilRecoverySpeed = 8f;
 
     private float nextFireTime;
+    private float cooldownStartTime;
+    private int currentMagAmmo;
+    private bool isReloading;
+    private float reloadStartTime;
     private Vector3 defaultWeaponLocalPos;
     private bool hasWeaponPos;
+    private Vector2 ammoWidgetBasePos;
+    private bool hasAmmoWidgetPos;
+    private Coroutine reloadCoroutine;
+    private Coroutine hudKickCoroutine;
+
+    private void Awake()
+    {
+        currentMagAmmo = Mathf.Max(1, magazineSize);
+
+        if (ammoWidgetTransform != null)
+        {
+            ammoWidgetBasePos = ammoWidgetTransform.anchoredPosition;
+            hasAmmoWidgetPos = true;
+        }
+    }
 
     private void Start()
     {
@@ -58,6 +90,23 @@ public class SniperShoot : MonoBehaviour
             defaultWeaponLocalPos = weaponTransform.localPosition;
             hasWeaponPos = true;
         }
+
+        RefreshAmmoHUD(1f);
+    }
+
+    private void OnDisable()
+    {
+        if (reloadCoroutine != null)
+        {
+            StopCoroutine(reloadCoroutine);
+            reloadCoroutine = null;
+        }
+
+        if (isReloading)
+        {
+            isReloading = false;
+            RefreshAmmoHUD(1f);
+        }
     }
 
     private void Update()
@@ -74,11 +123,169 @@ public class SniperShoot : MonoBehaviour
             }
         }
 
-        if (Input.GetMouseButtonDown(shootMouseButton) && Time.time >= nextFireTime)
+        UpdateCooldownProgressHUD();
+
+        bool reloadPressed =
+            (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) ||
+            Input.GetKeyDown(KeyCode.R);
+
+        if (reloadPressed && !isReloading && currentMagAmmo < magazineSize && reserveAmmo > 0)
         {
+            StartReload();
+            return;
+        }
+
+        if (!isReloading && Input.GetMouseButtonDown(shootMouseButton) && Time.time >= nextFireTime)
+        {
+            if (currentMagAmmo <= 0)
+            {
+                if (reserveAmmo > 0)
+                {
+                    StartReload();
+                }
+                return;
+            }
+
+            currentMagAmmo--;
+            cooldownStartTime = Time.time;
             nextFireTime = Time.time + fireCooldown;
             Fire();
+            TriggerAmmoHudKick();
+
+            if (currentMagAmmo <= 0 && reserveAmmo > 0)
+            {
+                RefreshAmmoHUD(0f);
+            }
         }
+    }
+
+    private void StartReload()
+    {
+        if (isReloading || reserveAmmo <= 0 || currentMagAmmo >= magazineSize)
+        {
+            return;
+        }
+
+        reloadCoroutine = StartCoroutine(ReloadCoroutine());
+    }
+
+    private IEnumerator ReloadCoroutine()
+    {
+        isReloading = true;
+        reloadStartTime = Time.unscaledTime;
+        RefreshAmmoHUD(0f);
+
+        while (Time.unscaledTime - reloadStartTime < reloadDuration)
+        {
+            float progress = Mathf.Clamp01((Time.unscaledTime - reloadStartTime) / Mathf.Max(0.05f, reloadDuration));
+            RefreshAmmoHUD(progress);
+            yield return null;
+        }
+
+        int needed = magazineSize - currentMagAmmo;
+        int loaded = Mathf.Min(needed, reserveAmmo);
+        currentMagAmmo += loaded;
+        reserveAmmo -= loaded;
+
+        isReloading = false;
+        reloadCoroutine = null;
+        RefreshAmmoHUD(1f);
+        TriggerAmmoHudKick();
+    }
+
+    private void UpdateCooldownProgressHUD()
+    {
+        if (isReloading)
+        {
+            return;
+        }
+
+        if (Time.time < nextFireTime && fireCooldown > 0.001f)
+        {
+            float progress = Mathf.Clamp01((Time.time - cooldownStartTime) / fireCooldown);
+            RefreshAmmoHUD(progress);
+        }
+        else if (chamberCooldownFill != null && chamberCooldownFill.fillAmount < 1f)
+        {
+            RefreshAmmoHUD(1f);
+        }
+    }
+
+    private void RefreshAmmoHUD(float barProgress)
+    {
+        if (ammoCountText != null)
+        {
+            string magColor = currentMagAmmo <= 1 ? "#E6192E" : "#FFFFFF";
+            ammoCountText.text = $"<color={magColor}><size=132%><b>{currentMagAmmo:00}</b></size></color> <size=72%><color=#B8BCC8>/ {reserveAmmo:00}</color></size>";
+        }
+
+        if (ammoStatusText != null)
+        {
+            if (isReloading)
+            {
+                ammoStatusText.text = "<color=#FACC15>RELOADING...</color>";
+            }
+            else if (currentMagAmmo <= 0)
+            {
+                ammoStatusText.text = reserveAmmo > 0
+                    ? "<color=#E6192E>PRESS [R]</color>"
+                    : "<color=#E6192E>EMPTY</color>";
+            }
+            else if (barProgress < 0.99f)
+            {
+                ammoStatusText.text = "<color=#B8BCC8>CHAMBERING</color>";
+            }
+            else
+            {
+                ammoStatusText.text = "7.62 // READY";
+            }
+        }
+
+        if (chamberCooldownFill != null)
+        {
+            chamberCooldownFill.fillAmount = Mathf.Clamp01(barProgress);
+            chamberCooldownFill.color = isReloading
+                ? new Color(0.98f, 0.80f, 0.14f, 1f)
+                : (currentMagAmmo <= 1 ? new Color(0.90f, 0.10f, 0.18f, 1f) : new Color(1f, 1f, 1f, 1f));
+        }
+    }
+
+    private void TriggerAmmoHudKick()
+    {
+        if (ammoWidgetTransform == null)
+        {
+            return;
+        }
+
+        if (!hasAmmoWidgetPos)
+        {
+            ammoWidgetBasePos = ammoWidgetTransform.anchoredPosition;
+            hasAmmoWidgetPos = true;
+        }
+
+        if (hudKickCoroutine != null)
+        {
+            StopCoroutine(hudKickCoroutine);
+        }
+        hudKickCoroutine = StartCoroutine(AmmoHudKickCoroutine());
+    }
+
+    private IEnumerator AmmoHudKickCoroutine()
+    {
+        float duration = 0.14f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float punch = Mathf.Sin(t * Mathf.PI);
+            ammoWidgetTransform.anchoredPosition = ammoWidgetBasePos + new Vector2(punch * 6f, punch * 3f);
+            yield return null;
+        }
+
+        ammoWidgetTransform.anchoredPosition = ammoWidgetBasePos;
+        hudKickCoroutine = null;
     }
 
     private void Fire()

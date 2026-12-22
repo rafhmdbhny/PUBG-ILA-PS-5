@@ -1,6 +1,13 @@
+using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
+/// <summary>
+/// Mengatur perpindahan sudut pandang antara Michael (Overwatch Sniper) dan Scout (Infiltrator),
+/// lengkap dengan sinkronisasi HUD Persona, animasi widget Party/Switch, dan efek kedip mata (eyelid blink).
+/// </summary>
 public class CharacterSwitchManager : MonoBehaviour
 {
     [Header("Referensi Michael")]
@@ -9,61 +16,412 @@ public class CharacterSwitchManager : MonoBehaviour
     [SerializeField] private SniperScope sniperScope;
     [SerializeField] private SniperShoot sniperShoot;
     [SerializeField] private GameObject michaelCrosshairUI;
+    [SerializeField] private PlayerHealth michaelHealth;
+    [SerializeField] private SpriteRenderer michaelSpriteRenderer;
+    [SerializeField] private Sprite michaelPortraitSprite;
 
     [Header("Referensi Scout")]
     [SerializeField] private MichaelMovement scoutMovement;
     [SerializeField] private GameObject scoutCameraObj;
+    [SerializeField] private PlayerHealth scoutHealth;
+    [SerializeField] private SpriteRenderer scoutSpriteRenderer;
+    [SerializeField] private Sprite scoutPortraitSprite;
 
-    [Header("2 Lingkaran UI (Seret UI Buatanmu ke Sini)")]
+    [Header("Sinkronisasi HUD & Party Switch Kanan Bawah")]
+    [SerializeField] private PersonaHealthBarUI healthBarUI;
+    [SerializeField] private GameObject sniperAmmoPanelUI;
+    [SerializeField] private RectTransform switchWidgetRoot;
+    [SerializeField] private Image standbyPortraitImage;
+    [SerializeField] private TMP_Text standbyNameText;
+    [SerializeField] private TMP_Text switchSubLabelText;
+    [SerializeField] private TMP_Text activeStatusText;
+    [SerializeField] private Image switchHighlightFlash;
+
+    [Header("Slot UI Opsional (Kompatibilitas)")]
     [SerializeField] private RectTransform lingkaranMichaelUI;
     [SerializeField] private RectTransform lingkaranScoutUI;
 
+    [Header("Animasi Switch & Kedip Mata (Unscaled Time)")]
+    [SerializeField] private Canvas targetHudCanvas;
+    [SerializeField] private RectTransform topEyelidRect;
+    [SerializeField] private RectTransform bottomEyelidRect;
+    [SerializeField] private float blinkCloseDuration = 0.085f;
+    [SerializeField] private float blinkHoldDuration = 0.035f;
+    [SerializeField] private float blinkOpenDuration = 0.13f;
+    [SerializeField] private float widgetAnimDuration = 0.22f;
+    [SerializeField] private float widgetSlideDistance = 28f;
+
     private bool sedangJadiMichael = true;
+    private bool isSwitching;
+    private Vector2 widgetBaseAnchoredPos;
+    private bool hasWidgetBasePos;
+    private Coroutine switchSequenceCoroutine;
+    private Coroutine widgetAnimCoroutine;
+
+    public bool IsMichaelActive => sedangJadiMichael;
+
+    private void Awake()
+    {
+        CacheMissingReferences();
+
+        if (switchWidgetRoot != null)
+        {
+            widgetBaseAnchoredPos = switchWidgetRoot.anchoredPosition;
+            hasWidgetBasePos = true;
+        }
+
+        EnsureEyelidOverlays();
+        SetEyelidClosure(0f);
+    }
 
     private void Start()
     {
-        TerapkanKarakter(true);
+        ApplyCharacterImmediate(true);
     }
 
     private void Update()
     {
-        // Tekan TAB untuk pindah sudut pandang Michael <-> Scout
-        if (Keyboard.current != null && Keyboard.current.digit1Key.wasPressedThisFrame)
+        if (isSwitching)
         {
-            // Jangan pindah saat Michael sedang menahan Scope agar kamera tidak nyangkut zoom
+            return;
+        }
+
+        bool switchPressed =
+            (Keyboard.current != null && Keyboard.current.digit1Key.wasPressedThisFrame) ||
+            Input.GetKeyDown(KeyCode.Alpha1);
+
+        if (switchPressed)
+        {
+            // Cegah pindah karakter saat sedang menahan scope zoom penuh agar FOV tidak nyangkut
             if (sedangJadiMichael && sniperScope != null && sniperScope.IsScoped)
             {
                 return;
             }
 
-            TerapkanKarakter(!sedangJadiMichael);
+            if (scoutCameraObj == null && scoutMovement == null)
+            {
+                Debug.LogWarning("CharacterSwitchManager: Referensi Scout belum lengkap di Inspector!", this);
+                return;
+            }
+
+            if (switchSequenceCoroutine != null)
+            {
+                StopCoroutine(switchSequenceCoroutine);
+            }
+            switchSequenceCoroutine = StartCoroutine(SwitchWithBlinkCoroutine(!sedangJadiMichael));
         }
     }
 
     public void TerapkanKarakter(bool jadiMichael)
     {
+        if (!Application.isPlaying)
+        {
+            ApplyCharacterImmediate(jadiMichael);
+            return;
+        }
+
+        if (switchSequenceCoroutine != null)
+        {
+            StopCoroutine(switchSequenceCoroutine);
+        }
+        switchSequenceCoroutine = StartCoroutine(SwitchWithBlinkCoroutine(jadiMichael));
+    }
+
+    private IEnumerator SwitchWithBlinkCoroutine(bool targetJadiMichael)
+    {
+        isSwitching = true;
+        EnsureEyelidOverlays();
+
+        if (topEyelidRect != null) topEyelidRect.gameObject.SetActive(true);
+        if (bottomEyelidRect != null) bottomEyelidRect.gameObject.SetActive(true);
+
+        // 1. Tutup kelopak mata dengan cepat (Cubic In)
+        float elapsed = 0f;
+        while (elapsed < blinkCloseDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, blinkCloseDuration));
+            float eased = t * t;
+            SetEyelidClosure(eased);
+            yield return null;
+        }
+        SetEyelidClosure(1f);
+
+        // 2. Pindah kamera, kontrol karakter, dan HUD tepat saat mata tertutup
+        ApplyCharacterImmediate(targetJadiMichael);
+        TriggerWidgetSwitchAnimation();
+
+        if (blinkHoldDuration > 0f)
+        {
+            yield return new WaitForSecondsRealtime(blinkHoldDuration);
+        }
+
+        // 3. Buka kelopak mata dengan mulus (Cubic Out)
+        elapsed = 0f;
+        while (elapsed < blinkOpenDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, blinkOpenDuration));
+            float inv = 1f - t;
+            float easedClose = inv * inv * inv;
+            SetEyelidClosure(easedClose);
+            yield return null;
+        }
+
+        SetEyelidClosure(0f);
+        if (topEyelidRect != null) topEyelidRect.gameObject.SetActive(false);
+        if (bottomEyelidRect != null) bottomEyelidRect.gameObject.SetActive(false);
+
+        isSwitching = false;
+        switchSequenceCoroutine = null;
+    }
+
+    private void ApplyCharacterImmediate(bool jadiMichael)
+    {
         sedangJadiMichael = jadiMichael;
 
-        // 1. Atur Michael
+        // 1. Kontrol & Kamera Michael
         if (michaelMovement != null) michaelMovement.enabled = jadiMichael;
         if (michaelCameraObj != null) michaelCameraObj.SetActive(jadiMichael);
         if (sniperScope != null) sniperScope.enabled = jadiMichael;
         if (sniperShoot != null) sniperShoot.enabled = jadiMichael;
         if (michaelCrosshairUI != null) michaelCrosshairUI.SetActive(jadiMichael);
+        if (michaelSpriteRenderer != null) michaelSpriteRenderer.enabled = !jadiMichael;
 
-        // 2. Atur Scout
+        // 2. Kontrol & Kamera Scout
         if (scoutMovement != null) scoutMovement.enabled = !jadiMichael;
         if (scoutCameraObj != null) scoutCameraObj.SetActive(!jadiMichael);
+        if (scoutSpriteRenderer != null) scoutSpriteRenderer.enabled = jadiMichael;
 
-        // 3. Animasi skala sederhana untuk 2 lingkaran UI Anda
+        // Pastikan kursor tetap terkunci untuk mode FPS
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        // 3. Sinkronkan Health Bar Utama & Indikator Ammo Sniper
+        if (healthBarUI != null)
+        {
+            if (jadiMichael)
+            {
+                healthBarUI.BindCharacter(michaelHealth, "MICHAEL", michaelPortraitSprite);
+            }
+            else
+            {
+                healthBarUI.BindCharacter(scoutHealth != null ? scoutHealth : michaelHealth, "SCOUT", scoutPortraitSprite);
+            }
+        }
+
+        if (sniperAmmoPanelUI != null)
+        {
+            sniperAmmoPanelUI.SetActive(jadiMichael);
+        }
+
+        // 4. Perbarui Widget Party / Standby di Kanan Bawah
+        UpdatePartyWidgetVisuals(jadiMichael);
+
+        // 5. Kompatibilitas slot lama jika dipakai
         if (lingkaranMichaelUI != null)
         {
-            lingkaranMichaelUI.localScale = jadiMichael ? Vector3.one * 1.15f : Vector3.one * 0.8f;
+            lingkaranMichaelUI.localScale = jadiMichael ? Vector3.one * 1.12f : Vector3.one * 0.88f;
         }
 
         if (lingkaranScoutUI != null)
         {
-            lingkaranScoutUI.localScale = !jadiMichael ? Vector3.one * 1.15f : Vector3.one * 0.8f;
+            lingkaranScoutUI.localScale = !jadiMichael ? Vector3.one * 1.12f : Vector3.one * 0.88f;
+        }
+    }
+
+    private void UpdatePartyWidgetVisuals(bool jadiMichael)
+    {
+        // Panel kanan bawah menampilkan rekan STANDBY yang siap di-switch + status karakter aktif
+        if (standbyPortraitImage != null)
+        {
+            Sprite targetStandbySprite = jadiMichael ? scoutPortraitSprite : michaelPortraitSprite;
+            if (targetStandbySprite != null)
+            {
+                standbyPortraitImage.sprite = targetStandbySprite;
+            }
+        }
+
+        if (standbyNameText != null)
+        {
+            standbyNameText.text = jadiMichael ? "SCOUT" : "MICHAEL";
+        }
+
+        if (switchSubLabelText != null)
+        {
+            switchSubLabelText.text = jadiMichael ? "SWITCH // RECON" : "SWITCH // SNIPER";
+        }
+
+        if (activeStatusText != null)
+        {
+            activeStatusText.text = jadiMichael
+                ? "<color=#E6192E>>></color> ACTIVE: <b>MICHAEL</b>"
+                : "<color=#29E68F>>></color> ACTIVE: <b>SCOUT</b>";
+        }
+    }
+
+    private void TriggerWidgetSwitchAnimation()
+    {
+        if (switchWidgetRoot == null)
+        {
+            return;
+        }
+
+        if (!hasWidgetBasePos)
+        {
+            widgetBaseAnchoredPos = switchWidgetRoot.anchoredPosition;
+            hasWidgetBasePos = true;
+        }
+
+        if (widgetAnimCoroutine != null)
+        {
+            StopCoroutine(widgetAnimCoroutine);
+        }
+        widgetAnimCoroutine = StartCoroutine(AnimateWidgetCoroutine());
+    }
+
+    private IEnumerator AnimateWidgetCoroutine()
+    {
+        float elapsed = 0f;
+        Vector2 startPos = widgetBaseAnchoredPos + new Vector2(widgetSlideDistance, -10f);
+
+        if (switchHighlightFlash != null)
+        {
+            switchHighlightFlash.color = new Color(1f, 1f, 1f, 0.85f);
+        }
+
+        while (elapsed < widgetAnimDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, widgetAnimDuration));
+            float inv = 1f - t;
+            float easeOut = 1f - (inv * inv * inv);
+
+            switchWidgetRoot.anchoredPosition = Vector2.LerpUnclamped(startPos, widgetBaseAnchoredPos, easeOut);
+
+            float pop = 1f + Mathf.Sin(t * Mathf.PI) * 0.08f;
+            switchWidgetRoot.localScale = new Vector3(pop, pop, 1f);
+
+            if (switchHighlightFlash != null)
+            {
+                switchHighlightFlash.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.85f, 0f, easeOut));
+            }
+
+            yield return null;
+        }
+
+        switchWidgetRoot.anchoredPosition = widgetBaseAnchoredPos;
+        switchWidgetRoot.localScale = Vector3.one;
+
+        if (switchHighlightFlash != null)
+        {
+            switchHighlightFlash.color = new Color(1f, 1f, 1f, 0f);
+        }
+
+        widgetAnimCoroutine = null;
+    }
+
+    private void CacheMissingReferences()
+    {
+        if (michaelMovement != null)
+        {
+            if (michaelHealth == null) michaelHealth = michaelMovement.GetComponent<PlayerHealth>();
+            if (michaelSpriteRenderer == null) michaelSpriteRenderer = michaelMovement.GetComponent<SpriteRenderer>();
+            if (michaelPortraitSprite == null && michaelSpriteRenderer != null) michaelPortraitSprite = michaelSpriteRenderer.sprite;
+        }
+
+        if (scoutMovement != null)
+        {
+            if (scoutHealth == null) scoutHealth = scoutMovement.GetComponent<PlayerHealth>();
+            if (scoutSpriteRenderer == null) scoutSpriteRenderer = scoutMovement.GetComponent<SpriteRenderer>();
+            if (scoutPortraitSprite == null && scoutSpriteRenderer != null) scoutPortraitSprite = scoutSpriteRenderer.sprite;
+        }
+
+        if (healthBarUI == null)
+        {
+            healthBarUI = FindAnyObjectByType<PersonaHealthBarUI>();
+        }
+
+        if (targetHudCanvas == null)
+        {
+            if (healthBarUI != null)
+            {
+                targetHudCanvas = healthBarUI.GetComponentInParent<Canvas>();
+            }
+            if (targetHudCanvas == null)
+            {
+                targetHudCanvas = FindAnyObjectByType<Canvas>();
+            }
+        }
+    }
+
+    private void EnsureEyelidOverlays()
+    {
+        if (topEyelidRect != null && bottomEyelidRect != null)
+        {
+            return;
+        }
+
+        if (targetHudCanvas == null)
+        {
+            return;
+        }
+
+        GameObject container = new GameObject("EyelidBlinkOverlay", typeof(RectTransform));
+        container.transform.SetParent(targetHudCanvas.transform, false);
+        container.transform.SetAsLastSibling();
+
+        RectTransform containerRt = container.GetComponent<RectTransform>();
+        containerRt.anchorMin = Vector2.zero;
+        containerRt.anchorMax = Vector2.one;
+        containerRt.offsetMin = Vector2.zero;
+        containerRt.offsetMax = Vector2.zero;
+
+        topEyelidRect = CreateEyelidHalf("TopEyelid", containerRt, true);
+        bottomEyelidRect = CreateEyelidHalf("BottomEyelid", containerRt, false);
+
+        topEyelidRect.gameObject.SetActive(false);
+        bottomEyelidRect.gameObject.SetActive(false);
+    }
+
+    private static RectTransform CreateEyelidHalf(string objName, RectTransform parent, bool isTop)
+    {
+        GameObject lidObj = new GameObject(objName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        lidObj.transform.SetParent(parent, false);
+
+        RectTransform rt = lidObj.GetComponent<RectTransform>();
+        rt.anchorMin = isTop ? new Vector2(0f, 1f) : new Vector2(0f, 0f);
+        rt.anchorMax = isTop ? new Vector2(1f, 1f) : new Vector2(1f, 0f);
+        rt.pivot = isTop ? new Vector2(0.5f, 1f) : new Vector2(0.5f, 0f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(0f, 0f);
+
+        Image img = lidObj.GetComponent<Image>();
+        img.color = new Color(0.03f, 0.03f, 0.045f, 1f);
+        img.raycastTarget = false;
+
+        return rt;
+    }
+
+    private void SetEyelidClosure(float normalizedClosure)
+    {
+        float clamped = Mathf.Clamp01(normalizedClosure);
+        float targetMaxAnchor = 0.54f * clamped;
+
+        if (topEyelidRect != null)
+        {
+            topEyelidRect.anchorMin = new Vector2(0f, 1f - targetMaxAnchor);
+            topEyelidRect.anchorMax = new Vector2(1f, 1f);
+            topEyelidRect.offsetMin = Vector2.zero;
+            topEyelidRect.offsetMax = Vector2.zero;
+        }
+
+        if (bottomEyelidRect != null)
+        {
+            bottomEyelidRect.anchorMin = new Vector2(0f, 0f);
+            bottomEyelidRect.anchorMax = new Vector2(1f, targetMaxAnchor);
+            bottomEyelidRect.offsetMin = Vector2.zero;
+            bottomEyelidRect.offsetMax = Vector2.zero;
         }
     }
 }

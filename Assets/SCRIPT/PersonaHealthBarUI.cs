@@ -6,7 +6,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Mengatur tampilan Health Bar bergaya Persona dengan animasi berbasis Coroutine:
 /// - Bar 2 lapis (bar utama + delayed damage trail)
-/// - UI Shake (horizontal & vertical 0.25s)
+/// - Tipografi hierarkis untuk angka HP dan sinkronisasi nama/potret karakter aktif
+/// - UI Shake (horizontal & vertical 0.25s, unscaled time)
 /// - Portrait Flash Hit (kilatan merah/putih di atas potret)
 /// - Expression Swap (Normal / Hurt 0.8s / LowHP < 25%)
 /// - Low HP Pulse (panel berdenyut merah terus-menerus saat HP < 25%)
@@ -20,6 +21,7 @@ public class PersonaHealthBarUI : MonoBehaviour
     [SerializeField] private Image fillImage;
     [SerializeField] private Image damageTrailImage;
     [SerializeField] private TMP_Text hpValueText;
+    [SerializeField] private TMP_Text characterNameText;
 
     [Header("Potret & Ekspresi Karakter")]
     [SerializeField] private Image portraitImage;
@@ -30,15 +32,15 @@ public class PersonaHealthBarUI : MonoBehaviour
     [SerializeField] private float hurtExpressionDuration = 0.8f;
 
     [Header("Warna Bar & Low HP Pulse")]
-    [SerializeField] private Color healthyColor = new Color(0.18f, 0.85f, 0.55f, 1f);
-    [SerializeField] private Color warningColor = new Color(0.96f, 0.78f, 0.12f, 1f);
-    [SerializeField] private Color criticalColor = new Color(0.92f, 0.16f, 0.22f, 1f);
-    [SerializeField] private Color lowHpPulseColor = new Color(0.55f, 0.05f, 0.09f, 0.96f);
+    [SerializeField] private Color healthyColor = new Color(0.16f, 0.90f, 0.56f, 1f);
+    [SerializeField] private Color warningColor = new Color(0.98f, 0.80f, 0.14f, 1f);
+    [SerializeField] private Color criticalColor = new Color(0.90f, 0.10f, 0.18f, 1f);
+    [SerializeField] private Color lowHpPulseColor = new Color(0.58f, 0.05f, 0.10f, 0.98f);
     [SerializeField] private float lowHpPulseSpeed = 6f;
 
     [Header("Efek Shake & Flash Hit")]
     [SerializeField] private float hitShakeDuration = 0.25f;
-    [SerializeField] private float hitShakeAmount = 10f;
+    [SerializeField] private float hitShakeAmount = 9f;
     [SerializeField] private Color portraitFlashColor = new Color(1f, 0.22f, 0.25f, 0.75f);
     [SerializeField] private float portraitFlashDuration = 0.16f;
 
@@ -46,7 +48,7 @@ public class PersonaHealthBarUI : MonoBehaviour
     [SerializeField] private Image screenHitFlashImage;
     [SerializeField] private float trailDelay = 0.25f;
     [SerializeField] private float trailSpeed = 2.5f;
-    [SerializeField] private Color screenFlashColor = new Color(0.92f, 0.10f, 0.15f, 0.35f);
+    [SerializeField] private Color screenFlashColor = new Color(0.90f, 0.10f, 0.18f, 0.35f);
     [SerializeField] private float screenFlashFadeSpeed = 2.5f;
 
     private float targetFill = 1f;
@@ -56,6 +58,7 @@ public class PersonaHealthBarUI : MonoBehaviour
     private Vector2 baseAnchoredPos;
     private Color basePanelColor;
     private bool isLowHp;
+    private bool isSubscribed;
 
     private Coroutine shakeCoroutine;
     private Coroutine portraitFlashCoroutine;
@@ -84,9 +87,22 @@ public class PersonaHealthBarUI : MonoBehaviour
             basePanelColor = panelBackgroundImage.color;
         }
 
+        if (characterNameText == null)
+        {
+            Transform nameTf = transform.Find("NameText");
+            if (nameTf != null)
+            {
+                characterNameText = nameTf.GetComponent<TMP_Text>();
+            }
+        }
+
         if (portraitImage == null)
         {
-            Transform portraitTf = transform.Find("PortraitBox/PortraitImage");
+            Transform portraitTf = transform.Find("PortraitBox/PortraitMask/PortraitImage");
+            if (portraitTf == null)
+            {
+                portraitTf = transform.Find("PortraitBox/PortraitImage");
+            }
             if (portraitTf != null)
             {
                 portraitImage = portraitTf.GetComponent<Image>();
@@ -104,21 +120,15 @@ public class PersonaHealthBarUI : MonoBehaviour
 
     private void OnEnable()
     {
-        if (playerHealth != null)
-        {
-            playerHealth.OnHealthChanged += HandleHealthChanged;
-        }
+        SubscribeToHealth(playerHealth);
     }
 
     private void Start()
     {
         if (playerHealth == null)
         {
-            playerHealth = FindAnyObjectByType<PlayerHealth>();
-            if (playerHealth != null)
-            {
-                playerHealth.OnHealthChanged += HandleHealthChanged;
-            }
+            PlayerHealth found = FindAnyObjectByType<PlayerHealth>();
+            SubscribeToHealth(found);
         }
 
         if (playerHealth != null)
@@ -129,12 +139,75 @@ public class PersonaHealthBarUI : MonoBehaviour
 
     private void OnDisable()
     {
+        UnsubscribeFromHealth();
+        StopAllEffectCoroutines();
+    }
+
+    /// <summary>
+    /// Mengganti target karakter yang ditampilkan di Health Bar utama saat pindah sudut pandang.
+    /// </summary>
+    public void BindCharacter(
+        PlayerHealth newHealth,
+        string displayName,
+        Sprite newNormalSprite,
+        Sprite newHurtSprite = null,
+        Sprite newLowHpSprite = null)
+    {
+        StopAllEffectCoroutines();
+        UnsubscribeFromHealth();
+
+        if (!string.IsNullOrEmpty(displayName) && characterNameText != null)
+        {
+            characterNameText.text = displayName;
+        }
+
+        if (newNormalSprite != null)
+        {
+            normalSprite = newNormalSprite;
+        }
+
+        hurtSprite = newHurtSprite;
+        lowHpSprite = newLowHpSprite;
+
+        SubscribeToHealth(newHealth);
+
         if (playerHealth != null)
+        {
+            SyncInitialHealth(playerHealth.CurrentHealth, playerHealth.MaxHealth);
+        }
+        else
+        {
+            ApplyRestingExpression();
+        }
+    }
+
+    private void SubscribeToHealth(PlayerHealth target)
+    {
+        if (target == null)
+        {
+            playerHealth = null;
+            isSubscribed = false;
+            return;
+        }
+
+        if (playerHealth == target && isSubscribed)
+        {
+            return;
+        }
+
+        UnsubscribeFromHealth();
+        playerHealth = target;
+        playerHealth.OnHealthChanged += HandleHealthChanged;
+        isSubscribed = true;
+    }
+
+    private void UnsubscribeFromHealth()
+    {
+        if (playerHealth != null && isSubscribed)
         {
             playerHealth.OnHealthChanged -= HandleHealthChanged;
         }
-
-        StopAllEffectCoroutines();
+        isSubscribed = false;
     }
 
     private void Update()
@@ -145,14 +218,14 @@ public class PersonaHealthBarUI : MonoBehaviour
             {
                 if (trailTimer > 0f)
                 {
-                    trailTimer -= Time.deltaTime;
+                    trailTimer -= Time.unscaledDeltaTime;
                 }
                 else
                 {
                     damageTrailImage.fillAmount = Mathf.MoveTowards(
                         damageTrailImage.fillAmount,
                         targetFill,
-                        Time.deltaTime * trailSpeed
+                        Time.unscaledDeltaTime * trailSpeed
                     );
                 }
             }
@@ -164,7 +237,7 @@ public class PersonaHealthBarUI : MonoBehaviour
 
         if (screenHitFlashImage != null && screenFlashAlpha > 0f)
         {
-            screenFlashAlpha = Mathf.MoveTowards(screenFlashAlpha, 0f, Time.deltaTime * screenFlashFadeSpeed);
+            screenFlashAlpha = Mathf.MoveTowards(screenFlashAlpha, 0f, Time.unscaledDeltaTime * screenFlashFadeSpeed);
             screenHitFlashImage.color = new Color(screenFlashColor.r, screenFlashColor.g, screenFlashColor.b, screenFlashAlpha);
         }
     }
@@ -200,12 +273,9 @@ public class PersonaHealthBarUI : MonoBehaviour
             trailTimer = trailDelay;
             TriggerDamageReactions();
         }
-        else
+        else if (expressionCoroutine == null)
         {
-            if (expressionCoroutine == null)
-            {
-                ApplyRestingExpression();
-            }
+            ApplyRestingExpression();
         }
 
         UpdateLowHpPulseState();
@@ -233,7 +303,9 @@ public class PersonaHealthBarUI : MonoBehaviour
 
         if (hpValueText != null)
         {
-            hpValueText.text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
+            int curInt = Mathf.CeilToInt(current);
+            int maxInt = Mathf.CeilToInt(max);
+            hpValueText.text = $"<size=126%><b>{curInt}</b></size> <size=74%><color=#B8BCC8>/ {maxInt}</color></size>";
         }
     }
 
@@ -295,7 +367,6 @@ public class PersonaHealthBarUI : MonoBehaviour
         float halfDuration = portraitFlashDuration * 0.5f;
         float elapsed = 0f;
 
-        // Kedipan cepat ke putih lalu merah lalu pudar
         portraitFlashOverlay.color = new Color(1f, 1f, 1f, portraitFlashColor.a);
         while (elapsed < halfDuration)
         {
@@ -402,8 +473,12 @@ public class PersonaHealthBarUI : MonoBehaviour
             return;
         }
 
+        Transform overlayParent = portraitImage.transform.parent != null
+            ? portraitImage.transform.parent
+            : portraitImage.transform;
+
         GameObject overlayObj = new GameObject("PortraitFlashOverlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        overlayObj.transform.SetParent(portraitImage.transform.parent, false);
+        overlayObj.transform.SetParent(overlayParent, false);
         overlayObj.transform.SetAsLastSibling();
 
         RectTransform rt = overlayObj.GetComponent<RectTransform>();
