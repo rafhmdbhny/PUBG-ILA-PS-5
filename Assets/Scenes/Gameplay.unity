@@ -356,7 +356,7 @@ GameObject:
   - component: {fileID: 30935284}
   m_Layer: 0
   m_Name: friend 1
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -7805,19 +7805,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PersonaHealthBarUI
   playerHealth: {fileID: 543764781}
   panelTransform: {fileID: 1900000201}
+  panelBackgroundImage: {fileID: 0}
   fillImage: {fileID: 1900000283}
   damageTrailImage: {fileID: 1900000273}
   hpValueText: {fileID: 1900000293}
-  hitFlashImage: {fileID: 0}
+  portraitImage: {fileID: 0}
+  portraitFlashOverlay: {fileID: 0}
+  normalSprite: {fileID: 0}
+  hurtSprite: {fileID: 0}
+  lowHpSprite: {fileID: 0}
+  hurtExpressionDuration: 0.8
   healthyColor: {r: 0.18, g: 0.85, b: 0.55, a: 1}
   warningColor: {r: 0.96, g: 0.78, b: 0.12, a: 1}
   criticalColor: {r: 0.92, g: 0.16, b: 0.22, a: 1}
+  lowHpPulseColor: {r: 0.55, g: 0.05, b: 0.09, a: 0.96}
+  lowHpPulseSpeed: 6
+  hitShakeDuration: 0.18
+  hitShakeAmount: 8
+  portraitFlashColor: {r: 1, g: 0.22, b: 0.25, a: 0.75}
+  portraitFlashDuration: 0.16
+  screenHitFlashImage: {fileID: 0}
   trailDelay: 0.25
   trailSpeed: 2.5
-  hitShakeAmount: 8
-  hitShakeDuration: 0.18
-  hitFlashColor: {r: 0.92, g: 0.1, b: 0.15, a: 0.38}
-  hitFlashFadeSpeed: 2.5
+  screenFlashColor: {r: 0.92, g: 0.1, b: 0.15, a: 0.35}
+  screenFlashFadeSpeed: 2.5
 --- !u!1 &1900000210
 GameObject:
   m_ObjectHideFlags: 0
