@@ -51,6 +51,9 @@ public class CharacterSwitchManager : MonoBehaviour
     [SerializeField] private float widgetAnimDuration = 0.22f;
     [SerializeField] private float widgetSlideDistance = 28f;
 
+    private static readonly int GrayscalePropId = Shader.PropertyToID("_GrayscaleAmount");
+    private MaterialPropertyBlock spritePropBlock;
+
     private bool sedangJadiMichael = true;
     private bool isSwitching;
     private Vector2 widgetBaseAnchoredPos;
@@ -186,12 +189,20 @@ public class CharacterSwitchManager : MonoBehaviour
         if (sniperScope != null) sniperScope.enabled = jadiMichael;
         if (sniperShoot != null) sniperShoot.enabled = jadiMichael;
         if (michaelCrosshairUI != null) michaelCrosshairUI.SetActive(jadiMichael);
-        if (michaelSpriteRenderer != null) michaelSpriteRenderer.enabled = !jadiMichael;
+        if (michaelSpriteRenderer != null)
+        {
+            michaelSpriteRenderer.enabled = !jadiMichael;
+            SetSpriteGrayscale(michaelSpriteRenderer, !jadiMichael);
+        }
 
         // 2. Kontrol & Kamera Scout
         if (scoutMovement != null) scoutMovement.enabled = !jadiMichael;
         if (scoutCameraObj != null) scoutCameraObj.SetActive(!jadiMichael);
-        if (scoutSpriteRenderer != null) scoutSpriteRenderer.enabled = jadiMichael;
+        if (scoutSpriteRenderer != null)
+        {
+            scoutSpriteRenderer.enabled = jadiMichael;
+            SetSpriteGrayscale(scoutSpriteRenderer, jadiMichael);
+        }
 
         // Pastikan kursor tetap terkunci untuk mode FPS
         Cursor.lockState = CursorLockMode.Locked;
@@ -423,5 +434,21 @@ public class CharacterSwitchManager : MonoBehaviour
             bottomEyelidRect.offsetMin = Vector2.zero;
             bottomEyelidRect.offsetMax = Vector2.zero;
         }
+    }
+    private void SetSpriteGrayscale(SpriteRenderer sr, bool isGrayscale)
+    {
+        if (sr == null)
+        {
+            return;
+        }
+
+        if (spritePropBlock == null)
+        {
+            spritePropBlock = new MaterialPropertyBlock();
+        }
+
+        sr.GetPropertyBlock(spritePropBlock);
+        spritePropBlock.SetFloat(GrayscalePropId, isGrayscale ? 1f : 0f);
+        sr.SetPropertyBlock(spritePropBlock);
     }
 }
