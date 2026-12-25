@@ -51,6 +51,27 @@ public class SniperShoot : MonoBehaviour
     private Coroutine reloadCoroutine;
     private Coroutine hudKickCoroutine;
 
+    public bool IsReloading => isReloading;
+    public int CurrentMagAmmo => currentMagAmmo;
+    public int MagazineSize => magazineSize;
+    public int ReserveAmmo => reserveAmmo;
+    public bool IsChambering => !isReloading && Time.time < nextFireTime;
+    public float ChamberProgress
+    {
+        get
+        {
+            if (isReloading)
+            {
+                return Mathf.Clamp01((Time.unscaledTime - reloadStartTime) / Mathf.Max(0.05f, reloadDuration));
+            }
+            if (Time.time < nextFireTime && fireCooldown > 0.001f)
+            {
+                return Mathf.Clamp01((Time.time - cooldownStartTime) / fireCooldown);
+            }
+            return 1f;
+        }
+    }
+
     private void Awake()
     {
         currentMagAmmo = Mathf.Max(1, magazineSize);

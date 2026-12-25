@@ -26,6 +26,8 @@ public class CharacterSwitchManager : MonoBehaviour
     [SerializeField] private PlayerHealth scoutHealth;
     [SerializeField] private SpriteRenderer scoutSpriteRenderer;
     [SerializeField] private Sprite scoutPortraitSprite;
+    [SerializeField] private ScoutRecon scoutRecon;
+    [SerializeField] private GameObject scoutReconOverlayUI;
 
     [Header("Sinkronisasi HUD & Party Switch Kanan Bawah")]
     [SerializeField] private PersonaHealthBarUI healthBarUI;
@@ -207,6 +209,10 @@ public class CharacterSwitchManager : MonoBehaviour
         sedangJadiMichael = jadiMichael;
 
         // 1. Kontrol & Kamera Michael
+        if (!jadiMichael && sniperScope != null)
+        {
+            sniperScope.ForceExitScope();
+        }
         if (michaelMovement != null) michaelMovement.enabled = jadiMichael;
         if (michaelCameraObj != null) michaelCameraObj.SetActive(jadiMichael);
         if (sniperScope != null) sniperScope.enabled = jadiMichael;
@@ -219,8 +225,14 @@ public class CharacterSwitchManager : MonoBehaviour
         }
 
         // 2. Kontrol & Kamera Scout
+        if (jadiMichael && scoutRecon != null)
+        {
+            scoutRecon.ForceExitRecon();
+        }
         if (scoutMovement != null) scoutMovement.enabled = !jadiMichael;
         if (scoutCameraObj != null) scoutCameraObj.SetActive(!jadiMichael);
+        if (scoutRecon != null) scoutRecon.enabled = !jadiMichael;
+        if (jadiMichael && scoutReconOverlayUI != null) scoutReconOverlayUI.SetActive(false);
         if (scoutSpriteRenderer != null)
         {
             scoutSpriteRenderer.enabled = jadiMichael;
