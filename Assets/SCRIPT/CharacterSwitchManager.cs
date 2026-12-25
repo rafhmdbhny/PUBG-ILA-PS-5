@@ -51,11 +51,18 @@ public class CharacterSwitchManager : MonoBehaviour
     [SerializeField] private float widgetAnimDuration = 0.22f;
     [SerializeField] private float widgetSlideDistance = 28f;
 
+    [Header("Batas Durasi Mode Scout & UI Lingkaran")]
+    [SerializeField] private float durasiScoutMaksimal = 30f;
+    [SerializeField] private GameObject michaelTimerCanvas;
+    [SerializeField] private Image michaelTimerRadialFill;
+    [SerializeField] private TMP_Text michaelTimerText;
+
     private static readonly int GrayscalePropId = Shader.PropertyToID("_GrayscaleAmount");
     private MaterialPropertyBlock spritePropBlock;
 
     private bool sedangJadiMichael = true;
     private bool isSwitching;
+    private float sisaWaktuScout;
     private Vector2 widgetBaseAnchoredPos;
     private bool hasWidgetBasePos;
     private Coroutine switchSequenceCoroutine;
@@ -87,6 +94,22 @@ public class CharacterSwitchManager : MonoBehaviour
         if (isSwitching)
         {
             return;
+        }
+
+        if (!sedangJadiMichael)
+        {
+            sisaWaktuScout -= Time.deltaTime;
+            UpdateScoutTimerUI();
+
+            if (sisaWaktuScout <= 0f)
+            {
+                if (switchSequenceCoroutine != null)
+                {
+                    StopCoroutine(switchSequenceCoroutine);
+                }
+                switchSequenceCoroutine = StartCoroutine(SwitchWithBlinkCoroutine(true));
+                return;
+            }
         }
 
         bool switchPressed =
@@ -238,6 +261,39 @@ public class CharacterSwitchManager : MonoBehaviour
         if (lingkaranScoutUI != null)
         {
             lingkaranScoutUI.localScale = !jadiMichael ? Vector3.one * 1.12f : Vector3.one * 0.88f;
+        }
+
+        // 6. Reset timer & tampilkan lingkaran hitung mundur di atas Michael saat jadi Scout
+        if (!jadiMichael)
+        {
+            sisaWaktuScout = durasiScoutMaksimal;
+        }
+
+        if (michaelTimerCanvas != null)
+        {
+            michaelTimerCanvas.SetActive(!jadiMichael);
+        }
+
+        UpdateScoutTimerUI();
+    }
+
+    private void UpdateScoutTimerUI()
+    {
+        float ratio = durasiScoutMaksimal > 0f
+            ? Mathf.Clamp01(sisaWaktuScout / durasiScoutMaksimal)
+            : 0f;
+
+        if (michaelTimerRadialFill != null)
+        {
+            michaelTimerRadialFill.fillAmount = ratio;
+            michaelTimerRadialFill.color = sisaWaktuScout <= 5f
+                ? new Color(0.902f, 0.098f, 0.18f, 1f)
+                : new Color(1f, 0.84f, 0.18f, 1f);
+        }
+
+        if (michaelTimerText != null)
+        {
+            michaelTimerText.text = Mathf.CeilToInt(Mathf.Max(0f, sisaWaktuScout)).ToString();
         }
     }
 
