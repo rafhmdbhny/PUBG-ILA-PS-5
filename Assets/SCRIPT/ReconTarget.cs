@@ -21,7 +21,10 @@ public class ReconTarget : MonoBehaviour
     [Header("Penyamaran Bos Mafia (Reveal Saat Di-scan Scout)")]
     [SerializeField] private bool startDisguised;
     [SerializeField] private Sprite disguisedSprite;
+    [SerializeField] private Vector3 disguisedScale = Vector3.one;
     [SerializeField] private Sprite trueSprite;
+    [SerializeField] private Vector3 trueScale = new Vector3(0.5720577f, 0.51844287f, 1f);
+    [SerializeField] private bool disableCombatOnReveal = true;
     [SerializeField] private SpriteRenderer targetSpriteRenderer;
     [SerializeField] private GameObject revealedMarker;
     [SerializeField] private Color revealFlashWhite = Color.white;
@@ -66,6 +69,7 @@ public class ReconTarget : MonoBehaviour
         if (startDisguised && isMafia && targetSpriteRenderer != null && disguisedSprite != null)
         {
             targetSpriteRenderer.sprite = disguisedSprite;
+            ApplyScale(disguisedScale);
         }
 
         if (revealedMarker != null)
@@ -91,10 +95,21 @@ public class ReconTarget : MonoBehaviour
             return;
         }
 
-        // Ganti dari sprite penyamaran ke wujud asli Bos Mafia
+        // Ganti dari sprite penyamaran ke wujud asli Bos Mafia + kembalikan ukuran asli
         if (targetSpriteRenderer != null && trueSprite != null)
         {
             targetSpriteRenderer.sprite = trueSprite;
+            ApplyScale(trueScale);
+        }
+
+        // Setelah penyamaran dibongkar Scout, hentikan tembakan tapi tetap biarkan Boss bergerak keliling
+        if (disableCombatOnReveal)
+        {
+            EnemyGuardAI guardAI = GetComponent<EnemyGuardAI>();
+            if (guardAI != null)
+            {
+                guardAI.DisableCombatPermanently();
+            }
         }
 
         // Nyalakan penanda merah di atas kepala agar tetap terlihat saat pindah ke Michael
@@ -115,6 +130,20 @@ public class ReconTarget : MonoBehaviour
         revealFxCoroutine = StartCoroutine(RevealFlashCoroutine());
 
         Debug.Log($"[RECON] Penyamaran terbongkar! {name} adalah {displayName} (MAFIA).");
+    }
+
+    private void ApplyScale(Vector3 newScale)
+    {
+        baseScale = newScale;
+        EnemyGuardAI guardAI = GetComponent<EnemyGuardAI>();
+        if (guardAI != null)
+        {
+            guardAI.SetBaseScale(newScale);
+        }
+        else
+        {
+            transform.localScale = newScale;
+        }
     }
 
     private IEnumerator RevealFlashCoroutine()

@@ -56,6 +56,7 @@ public class EnemyGuardAI : MonoBehaviour
     private MaterialPropertyBlock propBlock;
     private AudioSource audioSource;
     private float nextFireTime;
+    private bool combatLockedOff;
     private Color baseColor = Color.white;
     private Coroutine hitFlashCoroutine;
     private Coroutine scalePunchCoroutine;
@@ -99,12 +100,40 @@ public class EnemyGuardAI : MonoBehaviour
 
     public void SetCombatEnabled(bool enabled)
     {
+        if (enabled && combatLockedOff)
+        {
+            return;
+        }
+
         bool wasDisabled = !combatEnabled;
         combatEnabled = enabled;
         if (enabled && wasDisabled)
         {
             // Beri jeda singkat agar pemain sempat bereaksi saat pintu baru terbuka / masuk Step 4
             nextFireTime = Mathf.Max(nextFireTime, Time.time + 0.65f);
+        }
+    }
+
+    /// <summary>
+    /// Menonaktifkan kemampuan menembak secara permanen (mis. setelah penyamaran dibongkar Scout),
+    /// sementara musuh tetap bisa bergerak keliling.
+    /// </summary>
+    public void DisableCombatPermanently()
+    {
+        combatLockedOff = true;
+        combatEnabled = false;
+        Debug.Log($"{name} terbongkar! Berhenti menembak tapi tetap bergerak keliling.");
+    }
+
+    /// <summary>
+    /// Memperbarui ukuran dasar agar animasi scale punch tidak mengembalikan scale lama saat ganti sprite penyamaran.
+    /// </summary>
+    public void SetBaseScale(Vector3 newScale)
+    {
+        baseScale = newScale;
+        if (scalePunchCoroutine == null)
+        {
+            transform.localScale = newScale;
         }
     }
 
