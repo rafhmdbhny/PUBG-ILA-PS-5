@@ -59,6 +59,15 @@ public class CharacterSwitchManager : MonoBehaviour
     [SerializeField] private Image michaelTimerRadialFill;
     [SerializeField] private TMP_Text michaelTimerText;
 
+    [Header("Timer Mini Mode Scout di HUDCanvas")]
+    [SerializeField] private GameObject scoutHudTimerPanel;
+    [SerializeField] private Image scoutHudTimerFill;
+    [SerializeField] private TMP_Text scoutHudTimerText;
+    [SerializeField] private TMP_Text scoutHudTimerLabel;
+    [SerializeField] private Image scoutHudTimerAccent;
+    [SerializeField] private Image scoutHudTimerShadow;
+    [SerializeField] private CanvasGroup scoutHudTimerCanvasGroup;
+
     private static readonly int GrayscalePropId = Shader.PropertyToID("_GrayscaleAmount");
     private MaterialPropertyBlock spritePropBlock;
 
@@ -275,7 +284,7 @@ public class CharacterSwitchManager : MonoBehaviour
             lingkaranScoutUI.localScale = !jadiMichael ? Vector3.one * 1.12f : Vector3.one * 0.88f;
         }
 
-        // 6. Reset timer & tampilkan lingkaran hitung mundur di atas Michael saat jadi Scout
+        // 6. Reset timer & tampilkan lingkaran hitung mundur di atas Michael + mini timer di HUDCanvas saat jadi Scout
         if (!jadiMichael)
         {
             sisaWaktuScout = durasiScoutMaksimal;
@@ -286,26 +295,83 @@ public class CharacterSwitchManager : MonoBehaviour
             michaelTimerCanvas.SetActive(!jadiMichael);
         }
 
+        if (scoutHudTimerPanel != null)
+        {
+            scoutHudTimerPanel.SetActive(!jadiMichael);
+            if (jadiMichael)
+            {
+                scoutHudTimerPanel.transform.localScale = Vector3.one;
+            }
+        }
+
         UpdateScoutTimerUI();
     }
 
     private void UpdateScoutTimerUI()
     {
+        float clampedRemaining = Mathf.Max(0f, sisaWaktuScout);
         float ratio = durasiScoutMaksimal > 0f
-            ? Mathf.Clamp01(sisaWaktuScout / durasiScoutMaksimal)
+            ? Mathf.Clamp01(clampedRemaining / durasiScoutMaksimal)
             : 0f;
+        bool isCritical = clampedRemaining <= 5f;
+
+        Color normalYellow = new Color(0.98f, 0.80f, 0.08f, 1f);
+        Color criticalCrimson = new Color(0.902f, 0.098f, 0.18f, 1f);
+        Color activeAccent = isCritical ? criticalCrimson : normalYellow;
+        float blinkPulse = isCritical ? (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 11f))) : 1f;
 
         if (michaelTimerRadialFill != null)
         {
             michaelTimerRadialFill.fillAmount = ratio;
-            michaelTimerRadialFill.color = sisaWaktuScout <= 5f
-                ? new Color(0.902f, 0.098f, 0.18f, 1f)
-                : new Color(1f, 0.84f, 0.18f, 1f);
+            michaelTimerRadialFill.color = activeAccent;
         }
 
         if (michaelTimerText != null)
         {
-            michaelTimerText.text = Mathf.CeilToInt(Mathf.Max(0f, sisaWaktuScout)).ToString();
+            michaelTimerText.text = Mathf.CeilToInt(clampedRemaining).ToString();
+        }
+
+        if (scoutHudTimerFill != null)
+        {
+            scoutHudTimerFill.fillAmount = ratio;
+            scoutHudTimerFill.color = isCritical
+                ? Color.Lerp(criticalCrimson, Color.white, (1f - blinkPulse) * 0.45f)
+                : normalYellow;
+        }
+
+        if (scoutHudTimerText != null)
+        {
+            scoutHudTimerText.text = $"{clampedRemaining:0.0}s";
+            scoutHudTimerText.color = isCritical
+                ? Color.Lerp(criticalCrimson, Color.white, 0.35f)
+                : Color.white;
+        }
+
+        if (scoutHudTimerLabel != null)
+        {
+            scoutHudTimerLabel.text = isCritical ? "LOW TIME!" : "SCOUT MODE";
+            scoutHudTimerLabel.color = activeAccent;
+        }
+
+        if (scoutHudTimerAccent != null)
+        {
+            scoutHudTimerAccent.color = activeAccent;
+        }
+
+        if (scoutHudTimerShadow != null)
+        {
+            scoutHudTimerShadow.color = activeAccent;
+        }
+
+        if (scoutHudTimerCanvasGroup != null)
+        {
+            scoutHudTimerCanvasGroup.alpha = blinkPulse;
+        }
+
+        if (scoutHudTimerPanel != null && !sedangJadiMichael)
+        {
+            float scale = isCritical ? (1f + (blinkPulse - 0.55f) * 0.08f) : 1f;
+            scoutHudTimerPanel.transform.localScale = new Vector3(scale, scale, 1f);
         }
     }
 

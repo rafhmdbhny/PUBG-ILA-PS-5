@@ -34,6 +34,8 @@ public class EnemyGuardAI : MonoBehaviour
     private Vector3 baseScale;
 
     [Header("Tembak Pemain & Line of Sight (Anti Tembus Tembok)")]
+    [SerializeField] private bool combatEnabled = true;
+    [SerializeField] private bool enableCombatWhenDoorOpens = true;
     [SerializeField] private float detectRange = 45f;
     [SerializeField] private float fireInterval = 2f;
     [SerializeField] private float enemyDamage = 10f;
@@ -59,6 +61,7 @@ public class EnemyGuardAI : MonoBehaviour
     private Coroutine scalePunchCoroutine;
 
     public bool IsDead => isDead;
+    public bool IsCombatEnabled => combatEnabled;
     public float CurrentHealth => currentHealth;
     public string DisplayName => string.IsNullOrWhiteSpace(enemyDisplayName)
         ? gameObject.name.ToUpperInvariant()
@@ -76,12 +79,41 @@ public class EnemyGuardAI : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
     }
 
+    private void OnEnable()
+    {
+        TombolPintu.OnAnyDoorToggled += HandleDoorToggled;
+    }
+
+    private void OnDisable()
+    {
+        TombolPintu.OnAnyDoorToggled -= HandleDoorToggled;
+    }
+
     private void Start()
     {
         currentHealth = maxHealth;
         startPos = transform.position;
         moveDirection = transform.right.sqrMagnitude > 0.001f ? transform.right.normalized : Vector3.right;
         ApplyGrayscale(false);
+    }
+
+    public void SetCombatEnabled(bool enabled)
+    {
+        bool wasDisabled = !combatEnabled;
+        combatEnabled = enabled;
+        if (enabled && wasDisabled)
+        {
+            // Beri jeda singkat agar pemain sempat bereaksi saat pintu baru terbuka / masuk Step 4
+            nextFireTime = Mathf.Max(nextFireTime, Time.time + 0.65f);
+        }
+    }
+
+    private void HandleDoorToggled(bool isOpen)
+    {
+        if (enableCombatWhenDoorOpens && isOpen)
+        {
+            SetCombatEnabled(true);
+        }
     }
 
     private void Update()
@@ -96,7 +128,7 @@ public class EnemyGuardAI : MonoBehaviour
         transform.position = startPos + moveDirection * offset;
 
         // 2. Cari pemain aktif & pastikan TIDAK terhalang tembok/pintu sebelum menembak
-        if (Time.time >= nextFireTime)
+        if (combatEnabled && Time.time >= nextFireTime)
         {
             PlayerHealth target = FindActivePlayer();
             if (target != null &&
@@ -196,6 +228,11 @@ public class EnemyGuardAI : MonoBehaviour
         if (isDead)
         {
             return;
+        }
+
+        if (!combatEnabled)
+        {
+            SetCombatEnabled(true);
         }
 
         currentHealth = Mathf.Max(0f, currentHealth - amount);

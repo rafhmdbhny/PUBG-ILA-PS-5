@@ -1,16 +1,18 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
 /// Mengatur alur 6 langkah Tutorial interaktif bergaya Persona di RUANG tutor:
 /// 1. Move & Look (WASD + Mouse)
-/// 2. Interact Door ([E] pada TombolPintu)
-/// 3. Sniper ADS (Tahan [RMB] Scope)
-/// 4. Eliminate Guard (Tembak & matikan PenjagaMafia)
+/// 2. Interact Door ([E] pada TombolPintu) -> Waypoint 3D ke TOMBOL Dalam
+/// 3. Sniper ADS (Tahan [KLIK KANAN] Scope)
+/// 4. Eliminate Guard (Tembak & matikan PenjagaMafia) -> Waypoint 3D ke PenjagaMafia, aktifkan combat guard
 /// 5. Switch to Scout (Tekan [1])
-/// 6. Recon Scan (Tahan [RMB] di mode Scout & pindai target hingga 100%)
+/// 6. Recon Scan (Tahan [KLIK KANAN] di mode Scout & pindai Boss Mafia) -> Waypoint 3D ke Mafia Sholawat
+/// Mendukung 6 pip indikator step bergaya Persona, pintasan [F2] SKIP, dan perlindungan awal tutorial.
 /// </summary>
 public class TutorialManager : MonoBehaviour
 {
@@ -20,6 +22,7 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private Transform michaelTransform;
     [SerializeField] private SniperScope sniperScope;
     [SerializeField] private CharacterSwitchManager switchManager;
+    [SerializeField] private EnemyGuardAI tutorialGuard;
 
     [Header("Referensi UI Objective Persona")]
     [SerializeField] private RectTransform panelRoot;
@@ -31,6 +34,22 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private TMP_Text stepCounterText;
     [SerializeField] private TMP_Text stepTitleText;
     [SerializeField] private TMP_Text stepHintText;
+    [SerializeField] private TMP_Text skipHintText;
+    [SerializeField] private Image[] stepPipImages;
+
+    [Header("World-Space Waypoint 3D")]
+    [SerializeField] private Transform waypointRoot;
+    [SerializeField] private TMP_Text waypointLabelText;
+    [SerializeField] private Image waypointArrowImage;
+    [SerializeField] private Image waypointBadgeAccentImage;
+    [SerializeField] private Transform doorButtonTarget;
+    [SerializeField] private Vector3 doorButtonOffset = new Vector3(0f, 0.75f, 0f);
+    [SerializeField] private Transform guardTarget;
+    [SerializeField] private Vector3 guardTargetOffset = new Vector3(0f, 2.85f, 0f);
+    [SerializeField] private Transform mafiaTarget;
+    [SerializeField] private Vector3 mafiaTargetOffset = new Vector3(0f, 2.85f, 0f);
+    [SerializeField] private float waypointBobAmplitude = 0.22f;
+    [SerializeField] private float waypointBobSpeed = 3.6f;
 
     [Header("Pengaturan Trigger & Animasi")]
     [SerializeField] private float moveDistanceRequired = 2.5f;
@@ -42,6 +61,7 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private Color personaCrimson = new Color(0.902f, 0.098f, 0.18f, 1f);
     [SerializeField] private Color personaYellow = new Color(0.98f, 0.80f, 0.08f, 1f);
     [SerializeField] private Color personaGreen = new Color(0.16f, 0.90f, 0.56f, 1f);
+    [SerializeField] private Color pipPendingColor = new Color(0.24f, 0.25f, 0.29f, 0.92f);
 
     private int currentStepIndex;
     private bool tutorialCompleted;
@@ -58,6 +78,9 @@ public class TutorialManager : MonoBehaviour
     private Vector2 baseAnchoredPos;
     private bool hasBasePos;
     private Coroutine transitionCoroutine;
+    private Coroutine waypointBobCoroutine;
+    private Transform activeWaypointTarget;
+    private Vector3 activeWaypointOffset;
     private AudioSource uiAudioSource;
     private AudioClip proceduralClickClip;
 
@@ -112,6 +135,12 @@ public class TutorialManager : MonoBehaviour
             StopCoroutine(transitionCoroutine);
             transitionCoroutine = null;
         }
+
+        if (waypointBobCoroutine != null)
+        {
+            StopCoroutine(waypointBobCoroutine);
+            waypointBobCoroutine = null;
+        }
     }
 
     private void Start()
@@ -124,6 +153,11 @@ public class TutorialManager : MonoBehaviour
         if (sniperScope == null)
         {
             sniperScope = FindAnyObjectByType<SniperScope>();
+        }
+
+        if (tutorialGuard == null)
+        {
+            tutorialGuard = FindAnyObjectByType<EnemyGuardAI>();
         }
 
         if (michaelTransform == null)
@@ -140,6 +174,17 @@ public class TutorialManager : MonoBehaviour
             michaelStartPos = michaelTransform.position;
         }
 
+        // Lindungi pemain selama Step 1-3 (atau sebelum pintu dibuka)
+        if (tutorialGuard != null && !doorOpenedFlag)
+        {
+            tutorialGuard.SetCombatEnabled(false);
+        }
+
+        if (skipHintText != null)
+        {
+            skipHintText.text = "<color=#FACC15>[F2]</color> SKIP";
+        }
+
         currentStepIndex = 0;
         tutorialCompleted = false;
         ApplyStepUI(currentStepIndex, playFx: false);
@@ -151,6 +196,19 @@ public class TutorialManager : MonoBehaviour
         {
             return;
         }
+
+        // Pintasan [F2] untuk melewati tutorial kapan saja
+        bool skipPressed =
+            (Keyboard.current != null && Keyboard.current.f2Key.wasPressedThisFrame) ||
+            Input.GetKeyDown(KeyCode.F2);
+        if (skipPressed)
+        {
+            SkipTutorial();
+            return;
+        }
+
+        // Animasi berkedip pada pip step yang sedang aktif
+        UpdateStepPipVisuals(allCleared: false);
 
         // Track aksi lintas-step agar progres tidak pernah macet
         if (sniperScope != null && sniperScope.IsScoped)
@@ -182,7 +240,7 @@ public class TutorialManager : MonoBehaviour
                 stepDone = doorOpenedFlag;
                 break;
 
-            case 2: // Step 3: Sniper ADS [RMB]
+            case 2: // Step 3: Sniper ADS [KLIK KANAN]
                 stepDone = scopedFlag;
                 break;
 
@@ -194,7 +252,7 @@ public class TutorialManager : MonoBehaviour
                 stepDone = switchedToScoutFlag;
                 break;
 
-            case 5: // Step 6: Recon Scan Target [RMB]
+            case 5: // Step 6: Recon Scan Target [KLIK KANAN]
                 stepDone = targetScannedFlag;
                 break;
         }
@@ -205,11 +263,31 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    public void SkipTutorial()
+    {
+        if (tutorialCompleted)
+        {
+            return;
+        }
+
+        tutorialCompleted = true;
+        UnlockGuardCombat();
+        SetWaypointTarget(null, Vector3.zero, string.Empty, personaYellow);
+        PlayStepSound(isFinal: false);
+
+        if (transitionCoroutine != null)
+        {
+            StopCoroutine(transitionCoroutine);
+        }
+        transitionCoroutine = StartCoroutine(TutorialSkippedCoroutine());
+    }
+
     private void HandleDoorToggled(bool isOpen)
     {
         if (isOpen)
         {
             doorOpenedFlag = true;
+            UnlockGuardCombat();
         }
     }
 
@@ -223,6 +301,14 @@ public class TutorialManager : MonoBehaviour
         targetScannedFlag = true;
     }
 
+    private void UnlockGuardCombat()
+    {
+        if (tutorialGuard != null)
+        {
+            tutorialGuard.SetCombatEnabled(true);
+        }
+    }
+
     private void AdvanceStep()
     {
         currentStepIndex++;
@@ -230,6 +316,8 @@ public class TutorialManager : MonoBehaviour
         if (currentStepIndex >= TotalSteps)
         {
             tutorialCompleted = true;
+            UnlockGuardCombat();
+            SetWaypointTarget(null, Vector3.zero, string.Empty, personaGreen);
             PlayStepSound(isFinal: true);
             if (transitionCoroutine != null)
             {
@@ -237,6 +325,11 @@ public class TutorialManager : MonoBehaviour
             }
             transitionCoroutine = StartCoroutine(TutorialClearCoroutine());
             return;
+        }
+
+        if (currentStepIndex >= 3)
+        {
+            UnlockGuardCombat();
         }
 
         PlayStepSound(isFinal: false);
@@ -253,27 +346,39 @@ public class TutorialManager : MonoBehaviour
         {
             case 0:
                 title = "MOVE & LOOK";
-                hint = "[WASD] JALAN  //  [MOUSE] BIDIK";
+                hint = "<color=#FACC15>[WASD]</color> JALAN  \u2022  <color=#FACC15>[MOUSE]</color> LIHAT SEKITAR";
+                SetWaypointTarget(null, Vector3.zero, string.Empty, personaYellow);
                 break;
+
             case 1:
                 title = "OPEN THE DOOR";
-                hint = "DEKATI TOMBOL & TEKAN [E]";
+                hint = "DEKATI TOMBOL PINTU & TEKAN <color=#FACC15>[E]</color>";
+                SetWaypointTarget(doorButtonTarget, doorButtonOffset, "TOMBOL PINTU [E]", personaYellow);
                 break;
+
             case 2:
                 title = "SNIPER SCOPE";
-                hint = "TAHAN [RMB] BIDIK  //  [SCROLL] ZOOM";
+                hint = "TAHAN <color=#FACC15>[KLIK KANAN]</color> BIDIK  \u2022  <color=#FACC15>[SCROLL]</color> ZOOM";
+                SetWaypointTarget(null, Vector3.zero, string.Empty, personaYellow);
                 break;
+
             case 3:
                 title = "ELIMINATE GUARD";
-                hint = "[LMB] TEMBAK (HEADSHOT 1 HIT)  //  [R] RELOAD";
+                hint = "<color=#FACC15>[KLIK KIRI]</color> TEMBAK  \u2022  <color=#FACC15>[R]</color> RELOAD\n3-4x HIT BADAN  \u2022  <color=#FACC15>1x HEADSHOT</color>";
+                UnlockGuardCombat();
+                SetWaypointTarget(guardTarget, guardTargetOffset, "TARGET // PENJAGA", personaCrimson);
                 break;
+
             case 4:
                 title = "SWITCH TO SCOUT";
-                hint = "TEKAN [1]  //  CEK TIMER 30s DI ATAS MICHAEL";
+                hint = "TEKAN <color=#FACC15>[1]</color>  \u2022  SCOUT = PENGINTAI PENCARI MAFIA\nBATAS WAKTU 30s (BISA DIULANG KAPAN SAJA)";
+                SetWaypointTarget(null, Vector3.zero, string.Empty, personaYellow);
                 break;
+
             default:
                 title = "RECON SCANNER";
-                hint = "TAHAN [RMB] & PINDAI PENJAGA / MAFIA";
+                hint = "TAHAN <color=#FACC15>[KLIK KANAN]</color> KE BOSS MAFIA / MAFIA SHOLAWAT\n<color=#29E68F>HIJAU = PENJAGA</color>  \u2022  <color=#E6192E>MERAH = MAFIA</color>";
+                SetWaypointTarget(mafiaTarget, mafiaTargetOffset, "PINDAI // BOSS MAFIA", personaCrimson);
                 break;
         }
 
@@ -302,6 +407,8 @@ public class TutorialManager : MonoBehaviour
             stepProgressFill.color = personaCrimson;
         }
 
+        UpdateStepPipVisuals(allCleared: false);
+
         if (panelCanvasGroup != null)
         {
             panelCanvasGroup.alpha = 1f;
@@ -315,6 +422,109 @@ public class TutorialManager : MonoBehaviour
             }
             transitionCoroutine = StartCoroutine(StepPopCoroutine());
         }
+    }
+
+    private void UpdateStepPipVisuals(bool allCleared)
+    {
+        if (stepPipImages == null || stepPipImages.Length == 0)
+        {
+            return;
+        }
+
+        float activeBlink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f);
+        Color activeColor = Color.Lerp(personaYellow, Color.white, activeBlink * 0.65f);
+
+        for (int i = 0; i < stepPipImages.Length; i++)
+        {
+            Image pip = stepPipImages[i];
+            if (pip == null)
+            {
+                continue;
+            }
+
+            if (allCleared)
+            {
+                pip.color = personaGreen;
+                pip.rectTransform.localScale = Vector3.one;
+            }
+            else if (i < currentStepIndex)
+            {
+                pip.color = personaCrimson;
+                pip.rectTransform.localScale = Vector3.one;
+            }
+            else if (i == currentStepIndex)
+            {
+                pip.color = activeColor;
+                float s = 1f + activeBlink * 0.14f;
+                pip.rectTransform.localScale = new Vector3(s, s, 1f);
+            }
+            else
+            {
+                pip.color = pipPendingColor;
+                pip.rectTransform.localScale = Vector3.one;
+            }
+        }
+    }
+
+    private void SetWaypointTarget(Transform target, Vector3 offset, string label, Color accentColor)
+    {
+        activeWaypointTarget = target;
+        activeWaypointOffset = offset;
+
+        if (waypointBobCoroutine != null)
+        {
+            StopCoroutine(waypointBobCoroutine);
+            waypointBobCoroutine = null;
+        }
+
+        if (waypointRoot == null)
+        {
+            return;
+        }
+
+        if (target == null)
+        {
+            waypointRoot.gameObject.SetActive(false);
+            return;
+        }
+
+        if (waypointLabelText != null)
+        {
+            waypointLabelText.text = label;
+        }
+
+        if (waypointArrowImage != null)
+        {
+            waypointArrowImage.color = accentColor;
+        }
+
+        if (waypointBadgeAccentImage != null)
+        {
+            waypointBadgeAccentImage.color = accentColor;
+        }
+
+        waypointRoot.position = target.position + offset;
+        waypointRoot.gameObject.SetActive(true);
+        waypointBobCoroutine = StartCoroutine(WaypointBobCoroutine());
+    }
+
+    private IEnumerator WaypointBobCoroutine()
+    {
+        float phase = 0f;
+        while (waypointRoot != null && activeWaypointTarget != null && !tutorialCompleted)
+        {
+            phase += Time.unscaledDeltaTime * waypointBobSpeed;
+            float bobY = Mathf.Sin(phase) * waypointBobAmplitude;
+            waypointRoot.position = activeWaypointTarget.position + activeWaypointOffset + new Vector3(0f, bobY, 0f);
+            yield return null;
+        }
+
+        if (waypointRoot != null)
+        {
+            waypointRoot.gameObject.SetActive(false);
+        }
+
+        waypointBobCoroutine = null;
     }
 
     private IEnumerator StepPopCoroutine()
@@ -385,7 +595,13 @@ public class TutorialManager : MonoBehaviour
 
         if (stepHintText != null)
         {
-            stepHintText.text = "TEKAN [1] KEMBALI KE MICHAEL & EKSEKUSI MAFIA";
+            stepHintText.text = "TEKAN <color=#FACC15>[1]</color> KEMBALI KE MICHAEL & EKSEKUSI MAFIA!";
+        }
+
+        if (skipHintText != null)
+        {
+            skipHintText.text = "COMPLETE";
+            skipHintText.color = personaGreen;
         }
 
         if (redShadowImage != null) redShadowImage.color = personaYellow;
@@ -396,9 +612,40 @@ public class TutorialManager : MonoBehaviour
             stepProgressFill.color = personaGreen;
         }
 
+        UpdateStepPipVisuals(allCleared: true);
+
         yield return StartCoroutine(StepPopCoroutine());
         yield return new WaitForSecondsRealtime(clearBannerDuration);
+        yield return StartCoroutine(SlideOutAndHideCoroutine());
 
+        transitionCoroutine = null;
+    }
+
+    private IEnumerator TutorialSkippedCoroutine()
+    {
+        if (stepCounterText != null)
+        {
+            stepCounterText.text = "TUTORIAL SKIPPED";
+            stepCounterText.color = personaYellow;
+        }
+
+        if (stepTitleText != null)
+        {
+            stepTitleText.text = "FREE PLAY ACTIVE";
+        }
+
+        if (stepHintText != null)
+        {
+            stepHintText.text = "PENJAGA AKTIF  \u2022  SEMUA FITUR TERBUKA";
+        }
+
+        yield return new WaitForSecondsRealtime(1.1f);
+        yield return StartCoroutine(SlideOutAndHideCoroutine());
+        transitionCoroutine = null;
+    }
+
+    private IEnumerator SlideOutAndHideCoroutine()
+    {
         float fadeDur = 0.35f;
         float elapsed = 0f;
         Vector2 endPos = baseAnchoredPos + new Vector2(60f, 0f);
@@ -421,8 +668,6 @@ public class TutorialManager : MonoBehaviour
         {
             panelRoot.gameObject.SetActive(false);
         }
-
-        transitionCoroutine = null;
     }
 
     private void PlayStepSound(bool isFinal)
