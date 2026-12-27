@@ -353,6 +353,11 @@ public class ScoutRecon : MonoBehaviour
             if (currentScanProgress >= 1f)
             {
                 scannedTargets.Add(currentTarget);
+                currentTarget.Reveal();
+                if (currentTarget.IsMafia)
+                {
+                    suspicionValue = Mathf.Clamp(suspicionValue + 22f, 0f, 100f);
+                }
                 OnAnyTargetScanned?.Invoke(currentTarget);
             }
         }
