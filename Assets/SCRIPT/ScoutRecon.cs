@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -13,6 +14,7 @@ using UnityEngine.UI;
 /// </summary>
 public class ScoutRecon : MonoBehaviour
 {
+    public static event Action<ReconTarget> OnAnyTargetScanned;
     [Header("Referensi Utama")]
     [SerializeField] private Camera scoutCamera;
     [SerializeField] private MichaelMovement scoutMovement;
@@ -351,6 +353,7 @@ public class ScoutRecon : MonoBehaviour
             if (currentScanProgress >= 1f)
             {
                 scannedTargets.Add(currentTarget);
+                OnAnyTargetScanned?.Invoke(currentTarget);
             }
         }
 

@@ -1,9 +1,11 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem; // Untuk Unity 6 New Input System
 
 public class TombolPintu : MonoBehaviour
 {
+    public static event Action<bool> OnAnyDoorToggled;
     [Header("Hubungkan PintuGanda ke sini")]
     public Animator animatorPintu;
     public string namaParameter = "IsOpen";
@@ -101,6 +103,7 @@ public class TombolPintu : MonoBehaviour
         bool statusBaru = !animatorPintu.GetBool(parameterBool.name);
         animatorPintu.SetBool(parameterBool.name, statusBaru);
         PerbaruiLabelUI(statusBaru);
+        OnAnyDoorToggled?.Invoke(statusBaru);
         Debug.Log($"Status pintu diminta: {parameterBool.name} = {statusBaru}", this);
     }
 

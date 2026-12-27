@@ -178,7 +178,7 @@ public class EnemyGuardAI : MonoBehaviour
             audioSource.PlayOneShot(shootSound);
         }
 
-        if (Random.value <= hitChance)
+        if (UnityEngine.Random.value <= hitChance)
         {
             target.TakeDamage(enemyDamage);
             Debug.Log($"{name} menembak {target.name} (-{enemyDamage} HP)");
