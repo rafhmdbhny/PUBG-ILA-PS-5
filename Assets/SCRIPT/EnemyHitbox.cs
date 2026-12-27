@@ -12,8 +12,18 @@ public class EnemyHitbox : MonoBehaviour
 
     public void OnHit(float bodyDamage, float headshotDamage)
     {
-        if (guardAI == null) return;
+        OnHit(bodyDamage, headshotDamage, transform.position);
+    }
+
+    public void OnHit(float bodyDamage, float headshotDamage, Vector3 hitPoint)
+    {
+        if (guardAI == null)
+        {
+            guardAI = GetComponentInParent<EnemyGuardAI>();
+            if (guardAI == null) return;
+        }
+
         float dmg = isHeadshot ? headshotDamage : bodyDamage;
-        guardAI.TakeDamage(dmg, isHeadshot);
+        guardAI.TakeDamage(dmg, isHeadshot, hitPoint);
     }
 }

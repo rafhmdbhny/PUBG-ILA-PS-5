@@ -46,7 +46,7 @@ public class BulletProjectile : MonoBehaviour
                 EnemyHitbox hitbox = hit.collider.GetComponentInParent<EnemyHitbox>();
                 if (hitbox != null)
                 {
-                    hitbox.OnHit(bodyDamage, headshotDamage);
+                    hitbox.OnHit(bodyDamage, headshotDamage, hit.point);
                 }
                 else
                 {
