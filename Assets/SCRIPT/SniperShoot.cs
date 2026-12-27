@@ -18,6 +18,8 @@ public class SniperShoot : MonoBehaviour
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip shootSound;
     [SerializeField, Range(0f, 1f)] private float shootVolume = 1f;
+    [SerializeField] private AudioClip reloadSound;
+    [SerializeField, Range(0f, 1f)] private float reloadVolume = 0.85f;
 
     [Header("Pengaturan Tembak")]
     [Tooltip("0 = Klik Kiri, 1 = Klik Kanan")]
@@ -194,6 +196,10 @@ public class SniperShoot : MonoBehaviour
     {
         isReloading = true;
         reloadStartTime = Time.unscaledTime;
+        if (reloadSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(reloadSound, reloadVolume);
+        }
         RefreshAmmoHUD(0f);
 
         while (Time.unscaledTime - reloadStartTime < reloadDuration)

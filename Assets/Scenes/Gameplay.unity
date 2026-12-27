@@ -497,6 +497,9 @@ MonoBehaviour:
   playerCamera: {fileID: 1900000701}
   mouseSensitivity: 2
   hideOwnSpriteOnPlay: 0
+  walkSound: {fileID: 8300000, guid: cc087db8d3daa57429d5768ca398a89d, type: 3}
+  walkVolume: 0.45
+  sprintPitch: 1.25
 --- !u!114 &30935287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1930,6 +1933,9 @@ MonoBehaviour:
   playerCamera: {fileID: 991176547}
   mouseSensitivity: 2
   hideOwnSpriteOnPlay: 1
+  walkSound: {fileID: 8300000, guid: cc087db8d3daa57429d5768ca398a89d, type: 3}
+  walkVolume: 0.45
+  sprintPitch: 1.25
 --- !u!143 &543764780
 CharacterController:
   m_ObjectHideFlags: 0
@@ -4383,6 +4389,8 @@ MonoBehaviour:
   audioSource: {fileID: 991176550}
   shootSound: {fileID: 8300000, guid: fb1f0d6fd2eda864ca23526eacf1fb4c, type: 3}
   shootVolume: 1
+  reloadSound: {fileID: 8300000, guid: 035f051b76e3e384bbaa98a73ce079e3, type: 3}
+  reloadVolume: 0.85
   shootMouseButton: 0
   fireCooldown: 0.8
   bulletSpeed: 50

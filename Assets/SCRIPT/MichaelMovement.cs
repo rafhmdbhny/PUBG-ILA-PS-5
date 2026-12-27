@@ -14,7 +14,13 @@ public class MichaelMovement : MonoBehaviour
     public float mouseSensitivity = 2f;
     public bool hideOwnSpriteOnPlay = true;
 
+    [Header("Audio Langkah Kaki")]
+    [SerializeField] private AudioClip walkSound;
+    [SerializeField, Range(0f, 1f)] private float walkVolume = 0.45f;
+    [SerializeField] private float sprintPitch = 1.25f;
+
     private CharacterController controller;
+    private AudioSource footstepAudioSource;
     private Vector3 velocity;
     private float xRotation = 0f;
 
@@ -36,9 +42,27 @@ public class MichaelMovement : MonoBehaviour
             }
         }
 
+        if (walkSound != null)
+        {
+            footstepAudioSource = gameObject.AddComponent<AudioSource>();
+            footstepAudioSource.clip = walkSound;
+            footstepAudioSource.loop = true;
+            footstepAudioSource.playOnAwake = false;
+            footstepAudioSource.spatialBlend = 0f;
+            footstepAudioSource.volume = walkVolume;
+        }
+
         // Kunci kursor mouse di tengah layar pas main
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    void OnDisable()
+    {
+        if (footstepAudioSource != null && footstepAudioSource.isPlaying)
+        {
+            footstepAudioSource.Stop();
+        }
     }
 
     void Update()
@@ -60,7 +84,8 @@ public class MichaelMovement : MonoBehaviour
         float x = Input.GetAxis("Horizontal");
         float z = Input.GetAxis("Vertical");
 
-        float currentSpeed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
+        bool isSprinting = Input.GetKey(KeyCode.LeftShift);
+        float currentSpeed = isSprinting ? sprintSpeed : walkSpeed;
         Vector3 move = transform.right * x + transform.forward * z;
         controller.Move(move * currentSpeed * Time.deltaTime);
 
@@ -70,12 +95,38 @@ public class MichaelMovement : MonoBehaviour
             velocity.y = -2f;
         }
 
-       if (Input.GetKeyDown(KeyCode.Space) && controller.isGrounded)
+        if (Input.GetKeyDown(KeyCode.Space) && controller.isGrounded)
         {
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
 
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
+
+        // 4. Audio langkah kaki (otomatis mati saat berhenti, lompat, atau pindah karakter)
+        UpdateFootstepAudio(move, isSprinting);
+    }
+
+    private void UpdateFootstepAudio(Vector3 move, bool isSprinting)
+    {
+        if (footstepAudioSource == null || walkSound == null)
+        {
+            return;
+        }
+
+        bool isMovingOnGround = controller.isGrounded && move.sqrMagnitude > 0.01f;
+        if (isMovingOnGround)
+        {
+            footstepAudioSource.pitch = isSprinting ? sprintPitch : 1f;
+            footstepAudioSource.volume = walkVolume;
+            if (!footstepAudioSource.isPlaying)
+            {
+                footstepAudioSource.Play();
+            }
+        }
+        else if (footstepAudioSource.isPlaying)
+        {
+            footstepAudioSource.Stop();
+        }
     }
 }
