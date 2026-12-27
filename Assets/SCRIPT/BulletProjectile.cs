@@ -4,6 +4,8 @@ public class BulletProjectile : MonoBehaviour
 {
     [SerializeField] private float speed = 100f;
     [SerializeField] private float lifeTime = 3f;
+    [SerializeField] private float bodyDamage = 30f;
+    [SerializeField] private float headshotDamage = 100f;
 
     private float elapsedTime;
     private bool initialized;
@@ -36,11 +38,21 @@ public class BulletProjectile : MonoBehaviour
         }
 
         float stepDistance = speed * Time.deltaTime;
-        if (Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, stepDistance, ~0, QueryTriggerInteraction.Ignore))
+        Vector3 rayOrigin = transform.position - transform.forward * 0.1f;
+        if (Physics.Raycast(rayOrigin, transform.forward, out RaycastHit hit, stepDistance + 0.1f, ~0, QueryTriggerInteraction.Ignore))
         {
             if (!hit.collider.CompareTag("Player"))
             {
-                Debug.Log("Kena: " + hit.collider.name);
+                EnemyHitbox hitbox = hit.collider.GetComponentInParent<EnemyHitbox>();
+                if (hitbox != null)
+                {
+                    hitbox.OnHit(bodyDamage, headshotDamage);
+                }
+                else
+                {
+                    Debug.Log("Peluru kena objek lain: " + hit.collider.name);
+                }
+
                 Destroy(gameObject);
                 return;
             }
