@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -27,6 +28,10 @@ public class SniperShoot : MonoBehaviour
     [SerializeField] private float fireCooldown = 0.8f;
     [SerializeField] private float bulletSpeed = 50f;
     [SerializeField] private float maxAimDistance = 300f;
+    [SerializeField] private bool useInstantHitscan = true;
+    [SerializeField] private float bodyDamage = 30f;
+    [SerializeField] private float headshotDamage = 100f;
+    [SerializeField] private float visualBulletSpeed = 160f;
 
     [Header("Amunisi, Reload & HUD Persona")]
     [SerializeField] private int magazineSize = 5;
@@ -327,34 +332,70 @@ public class SniperShoot : MonoBehaviour
             weaponTransform.localPosition -= new Vector3(0f, 0f, recoilKickBack);
         }
 
-        if (bulletPrefab == null)
-        {
-            Debug.LogWarning("SniperShoot: Bullet Prefab belum diisi di Inspector!");
-            return;
-        }
-
         if (playerCamera == null)
         {
             return;
         }
 
+        // Raycast tepat dari titik tengah layar (0.5, 0.5) & abaikan seluruh collider pemain sendiri
         Ray aimRay = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Vector3 targetPoint = aimRay.origin + aimRay.direction * maxAimDistance;
+        bool hasValidHit = false;
+        RaycastHit exactHit = default;
 
-        if (Physics.Raycast(aimRay, out RaycastHit hit, maxAimDistance, ~0, QueryTriggerInteraction.Ignore))
+        RaycastHit[] hits = Physics.RaycastAll(aimRay, maxAimDistance, ~0, QueryTriggerInteraction.Ignore);
+        if (hits != null && hits.Length > 0)
         {
-            if (!hit.collider.CompareTag("Player"))
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            Transform shooterRoot = transform.root;
+
+            for (int i = 0; i < hits.Length; i++)
             {
-                targetPoint = hit.point;
+                Collider col = hits[i].collider;
+                if (col == null || col.CompareTag("Player"))
+                {
+                    continue;
+                }
+                if (shooterRoot != null && col.transform.IsChildOf(shooterRoot))
+                {
+                    continue;
+                }
+
+                exactHit = hits[i];
+                targetPoint = exactHit.point;
+                hasValidHit = true;
+                break;
             }
         }
 
-        bool isWeaponHiddenByScope = IsWeaponHidden();
+        // Hitscan presisi: damage langsung kena tepat di titik tengah scope/crosshair tanpa meleset karena jarak atau musuh bergerak
+        if (useInstantHitscan && hasValidHit)
+        {
+            EnemyHitbox hitbox = exactHit.collider.GetComponentInParent<EnemyHitbox>();
+            if (hitbox != null)
+            {
+                hitbox.OnHit(bodyDamage, headshotDamage, exactHit.point);
+            }
+            else
+            {
+                Debug.Log("Tembakan kena objek lain: " + exactHit.collider.name);
+            }
+        }
+
+        bool isWeaponHiddenByScope = IsWeaponHidden() || (sniperScope != null && sniperScope.IsScoped);
         Vector3 spawnPos = (!isWeaponHiddenByScope && muzzlePoint != null)
             ? muzzlePoint.position
-            : playerCamera.transform.position + playerCamera.transform.forward * 1.2f - playerCamera.transform.up * 0.08f;
+            : playerCamera.transform.position + playerCamera.transform.forward * 0.6f;
 
-        Vector3 shootDir = (targetPoint - spawnPos).normalized;
+        Vector3 toTarget = targetPoint - spawnPos;
+        float travelDistance = toTarget.magnitude;
+        Vector3 shootDir = travelDistance > 0.001f ? (toTarget / travelDistance) : playerCamera.transform.forward;
+
+        if (bulletPrefab == null)
+        {
+            return;
+        }
+
         GameObject bulletObj = Instantiate(bulletPrefab, spawnPos, Quaternion.LookRotation(shootDir));
 
         Collider bulletCol = bulletObj.GetComponent<Collider>();
@@ -368,7 +409,15 @@ public class SniperShoot : MonoBehaviour
         {
             projectile = bulletObj.AddComponent<BulletProjectile>();
         }
-        projectile.Initialize(bulletSpeed, shootDir);
+
+        if (useInstantHitscan)
+        {
+            projectile.InitializeVisualOnly(visualBulletSpeed, shootDir, travelDistance);
+        }
+        else
+        {
+            projectile.Initialize(bulletSpeed, shootDir, transform.root);
+        }
     }
 
     private bool IsWeaponHidden()
