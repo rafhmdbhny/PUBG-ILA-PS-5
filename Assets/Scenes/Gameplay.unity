@@ -2200,6 +2200,8 @@ MonoBehaviour:
   labelTombolE: {fileID: 1900000073}
   teksBuka: BUKA PINTU
   teksTutup: TUTUP PINTU
+  doorSound: {fileID: 8300000, guid: 6831f05f216cf1b4d939751fee3c2223, type: 3}
+  doorVolume: 0.75
 --- !u!1 &635706824
 GameObject:
   m_ObjectHideFlags: 0
@@ -5480,6 +5482,8 @@ MonoBehaviour:
   labelTombolE: {fileID: 1900000073}
   teksBuka: BUKA PINTU
   teksTutup: TUTUP PINTU
+  doorSound: {fileID: 8300000, guid: 6831f05f216cf1b4d939751fee3c2223, type: 3}
+  doorVolume: 0.75
 --- !u!1 &1280619071
 GameObject:
   m_ObjectHideFlags: 0
@@ -13656,7 +13660,7 @@ MonoBehaviour:
   revealFlashWhite: {r: 1, g: 1, b: 1, a: 1}
   revealFlashRed: {r: 0.902, g: 0.098, b: 0.18, a: 1}
   revealFlashDuration: 0.28
-  revealSound: {fileID: 0}
+  revealSound: {fileID: 8300000, guid: 88af4106b70e7e345859edc3c1f3b887, type: 3}
 --- !u!1 &1900001000
 GameObject:
   m_ObjectHideFlags: 0
@@ -15632,6 +15636,10 @@ MonoBehaviour:
   enableMicroCameraShake: 1
   shakeDuration: 0.14
   shakeAmplitude: 0.045
+  bodyHitSound: {fileID: 8300000, guid: 8bf5a2edcc9ae2b418c176375fda3262, type: 3}
+  bodyHitVolume: 0.65
+  headshotSound: {fileID: 8300000, guid: d23a94e60f65e8e4caab239088a0b7ae, type: 3}
+  headshotVolume: 0.85
 --- !u!1 &1900001310
 GameObject:
   m_ObjectHideFlags: 0

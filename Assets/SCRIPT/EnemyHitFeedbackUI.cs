@@ -35,8 +35,15 @@ public class EnemyHitFeedbackUI : MonoBehaviour
     [SerializeField] private float shakeDuration = 0.14f;
     [SerializeField] private float shakeAmplitude = 0.045f;
 
+    [Header("Audio Feedback Hit & Headshot")]
+    [SerializeField] private AudioClip bodyHitSound;
+    [SerializeField, Range(0f, 1f)] private float bodyHitVolume = 0.65f;
+    [SerializeField] private AudioClip headshotSound;
+    [SerializeField, Range(0f, 1f)] private float headshotVolume = 0.85f;
+
     private Coroutine hitmarkerCoroutine;
     private Coroutine cameraShakeCoroutine;
+    private AudioSource sfxAudioSource;
     private int hitStopToken;
     private Transform shakenCameraTransform;
     private Vector3 shakenCameraBaseLocalPos;
@@ -52,6 +59,14 @@ public class EnemyHitFeedbackUI : MonoBehaviour
         if (damagePopupContainer == null)
         {
             damagePopupContainer = GetComponent<RectTransform>();
+        }
+
+        sfxAudioSource = GetComponent<AudioSource>();
+        if (sfxAudioSource == null)
+        {
+            sfxAudioSource = gameObject.AddComponent<AudioSource>();
+            sfxAudioSource.playOnAwake = false;
+            sfxAudioSource.spatialBlend = 0f;
         }
 
         HideHitmarkerInstant();
@@ -88,6 +103,7 @@ public class EnemyHitFeedbackUI : MonoBehaviour
     private void HandleEnemyHit(EnemyHitData hitData)
     {
         bool isCriticalVisual = hitData.IsHeadshot || hitData.IsKill;
+        PlayHitSound(hitData.IsHeadshot);
         TriggerHitmarker(hitData.IsHeadshot, hitData.IsKill);
         SpawnDamagePopup(hitData);
 
@@ -106,6 +122,21 @@ public class EnemyHitFeedbackUI : MonoBehaviour
         else if (isCriticalVisual && enableMicroCameraShake)
         {
             TriggerMicroCameraShake(0.55f);
+        }
+    }
+
+    private void PlayHitSound(bool isHeadshot)
+    {
+        if (sfxAudioSource == null)
+        {
+            return;
+        }
+
+        AudioClip clip = isHeadshot ? (headshotSound != null ? headshotSound : bodyHitSound) : bodyHitSound;
+        float vol = isHeadshot ? headshotVolume : bodyHitVolume;
+        if (clip != null)
+        {
+            sfxAudioSource.PlayOneShot(clip, vol);
         }
     }
 

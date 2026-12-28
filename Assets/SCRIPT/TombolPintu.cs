@@ -16,11 +16,24 @@ public class TombolPintu : MonoBehaviour
     public string teksBuka = "BUKA PINTU";
     public string teksTutup = "TUTUP PINTU";
 
+    [Header("Audio Pintu")]
+    [SerializeField] private AudioClip doorSound;
+    [SerializeField, Range(0f, 1f)] private float doorVolume = 0.75f;
+
     private BoxCollider triggerCollider;
+    private AudioSource audioSource;
 
     private void Awake()
     {
         triggerCollider = GetComponent<BoxCollider>();
+
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
+        }
 
         Rigidbody body = GetComponent<Rigidbody>();
         if (body == null)
@@ -102,6 +115,10 @@ public class TombolPintu : MonoBehaviour
         // Toggle: kalau tertutup jadi terbuka, kalau terbuka jadi tertutup
         bool statusBaru = !animatorPintu.GetBool(parameterBool.name);
         animatorPintu.SetBool(parameterBool.name, statusBaru);
+        if (doorSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(doorSound, doorVolume);
+        }
         PerbaruiLabelUI(statusBaru);
         OnAnyDoorToggled?.Invoke(statusBaru);
         Debug.Log($"Status pintu diminta: {parameterBool.name} = {statusBaru}", this);
