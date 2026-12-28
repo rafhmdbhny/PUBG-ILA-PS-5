@@ -51,6 +51,11 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private float waypointBobAmplitude = 0.22f;
     [SerializeField] private float waypointBobSpeed = 3.6f;
 
+    [Header("Zona Portal Mission 1 (Aktif Setelah Tutorial)")]
+    [SerializeField] private GameObject mission1PortalZone;
+    [SerializeField] private Transform mission1PortalTarget;
+    [SerializeField] private Vector3 mission1PortalOffset = new Vector3(0f, 3.8f, 0f);
+
     [Header("Pengaturan Trigger & Animasi")]
     [SerializeField] private float moveDistanceRequired = 2.5f;
     [SerializeField] private float scopeHoldRequired = 0.35f;
@@ -190,6 +195,12 @@ public class TutorialManager : MonoBehaviour
         if (skipHintText != null)
         {
             skipHintText.text = "<color=#FACC15>[F2]</color> SKIP";
+        }
+
+        // Sembunyikan zona portal Mission 1 selama Step 1-6 masih berlangsung
+        if (mission1PortalZone != null)
+        {
+            mission1PortalZone.SetActive(false);
         }
 
         currentStepIndex = 0;
@@ -389,13 +400,13 @@ public class TutorialManager : MonoBehaviour
 
             case 4:
                 title = "SWITCH TO SCOUT";
-                hint = "TEKAN <color=#FACC15>[1]</color>  \u2022  SCOUT = PENGINTAI PENCARI MAFIA\nBATAS WAKTU 30s (BISA DIULANG KAPAN SAJA)";
+                hint = "TEKAN <color=#FACC15>[1]</color> KE SCOUT  \u2022  BOS MENYAMAR JADI PENJAGA \u2014 CARI & SCAN!\nBATAS WAKTU 30s (BISA DIULANG KAPAN SAJA)";
                 SetWaypointTarget(null, Vector3.zero, string.Empty, personaYellow);
                 break;
 
             default:
                 title = "RECON SCANNER";
-                hint = "TAHAN <color=#FACC15>[KLIK KANAN]</color> KE BOSS MAFIA / MAFIA SHOLAWAT\n<color=#29E68F>HIJAU = PENJAGA</color>  \u2022  <color=#E6192E>MERAH = MAFIA</color>";
+                hint = "TAHAN <color=#FACC15>[KLIK KANAN]</color> SCAN TARGET  \u2022  SUSPICION 100% = KETAHUAN\n<color=#29E68F>HIJAU = PENJAGA</color>  \u2022  <color=#E6192E>MERAH = MAFIA</color>";
                 SetWaypointTarget(mafiaTarget, mafiaTargetOffset, "PINDAI // BOSS MAFIA", personaCrimson);
                 break;
         }
@@ -529,7 +540,7 @@ public class TutorialManager : MonoBehaviour
     private IEnumerator WaypointBobCoroutine()
     {
         float phase = 0f;
-        while (waypointRoot != null && activeWaypointTarget != null && !tutorialCompleted)
+        while (waypointRoot != null && activeWaypointTarget != null)
         {
             phase += Time.unscaledDeltaTime * waypointBobSpeed;
             float bobY = Mathf.Sin(phase) * waypointBobAmplitude;
@@ -613,7 +624,7 @@ public class TutorialManager : MonoBehaviour
 
         if (stepHintText != null)
         {
-            stepHintText.text = "TEKAN <color=#FACC15>[1]</color> KEMBALI KE MICHAEL & EKSEKUSI MAFIA!";
+            stepHintText.text = "TEKAN <color=#FACC15>[1]</color> KE MICHAEL & EKSEKUSI MAFIA, LALU MASUK PORTAL!";
         }
 
         if (skipHintText != null)
@@ -633,33 +644,83 @@ public class TutorialManager : MonoBehaviour
         UpdateStepPipVisuals(allCleared: true);
 
         yield return StartCoroutine(StepPopCoroutine());
-        yield return new WaitForSecondsRealtime(clearBannerDuration);
-        yield return StartCoroutine(SlideOutAndHideCoroutine());
+        yield return new WaitForSecondsRealtime(1.8f);
+
+        ActivateMission1PortalObjective();
+        yield return StartCoroutine(StepPopCoroutine());
 
         transitionCoroutine = null;
     }
 
     private IEnumerator TutorialSkippedCoroutine()
     {
+        ActivateMission1PortalObjective();
+        yield return StartCoroutine(StepPopCoroutine());
+        transitionCoroutine = null;
+    }
+
+    private void ActivateMission1PortalObjective()
+    {
+        if (panelRoot != null)
+        {
+            panelRoot.gameObject.SetActive(true);
+        }
+
+        if (panelCanvasGroup != null)
+        {
+            panelCanvasGroup.alpha = 1f;
+        }
+
         if (stepCounterText != null)
         {
-            stepCounterText.text = "TUTORIAL SKIPPED";
+            stepCounterText.text = "MISSION 01 // READY";
             stepCounterText.color = personaYellow;
         }
 
         if (stepTitleText != null)
         {
-            stepTitleText.text = "FREE PLAY ACTIVE";
+            stepTitleText.text = "I SEE YOU, NOT SEE";
         }
 
         if (stepHintText != null)
         {
-            stepHintText.text = "PENJAGA AKTIF  \u2022  SEMUA FITUR TERBUKA";
+            stepHintText.text = "MENUJU <color=#E6192E>ZONA AURA MERAH</color> DI UJUNG RUANGAN";
         }
 
-        yield return new WaitForSecondsRealtime(1.1f);
-        yield return StartCoroutine(SlideOutAndHideCoroutine());
-        transitionCoroutine = null;
+        if (skipHintText != null)
+        {
+            skipHintText.text = "NEXT STAGE";
+            skipHintText.color = personaCrimson;
+        }
+
+        if (redShadowImage != null) redShadowImage.color = personaCrimson;
+        if (accentBarImage != null) accentBarImage.color = personaCrimson;
+        if (stepProgressFill != null)
+        {
+            stepProgressFill.fillAmount = 1f;
+            stepProgressFill.color = personaCrimson;
+        }
+
+        UpdateStepPipVisuals(allCleared: true);
+
+        if (mission1PortalZone != null)
+        {
+            mission1PortalZone.SetActive(true);
+        }
+
+        Transform portalAnchor = mission1PortalTarget != null
+            ? mission1PortalTarget
+            : (mission1PortalZone != null ? mission1PortalZone.transform : null);
+
+        if (portalAnchor != null)
+        {
+            SetWaypointTarget(
+                portalAnchor,
+                mission1PortalOffset,
+                "GO HERE // MISSION 1: I SEE YOU, NOT SEE",
+                personaCrimson
+            );
+        }
     }
 
     private IEnumerator SlideOutAndHideCoroutine()

@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Gameplay.unity
+    guid: 3f3fc371e41c7044ea79e4e6ae28c288
+  - enabled: 1
+    path: Assets/Scenes/Mission1.unity
+    guid: 7b200001c3d44e5f8a901234567890f1
+  - enabled: 1
     path: Assets/Scenes/Market.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

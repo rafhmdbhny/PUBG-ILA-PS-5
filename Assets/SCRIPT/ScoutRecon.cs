@@ -381,9 +381,11 @@ public class ScoutRecon : MonoBehaviour
         else if (currentTarget.IsMafia)
         {
             accentColor = mafiaRedColor;
-            statusLine = "TARGET // MAFIA";
+            statusLine = currentTarget.IsRevealed ? "TARGET // MAFIA EXPOSED" : "TARGET // MAFIA";
             nameLine = currentTarget.DisplayName.ToUpperInvariant();
-            metaLine = $"DIST: {distanceMeters:0.0}m // {currentTarget.RoleLabel.ToUpperInvariant()}";
+            metaLine = currentTarget.IsRevealed
+                ? "DISARMED! TEKAN [1] & EKSEKUSI"
+                : $"DIST: {distanceMeters:0.0}m // {currentTarget.RoleLabel.ToUpperInvariant()}";
         }
         else
         {

@@ -66,9 +66,13 @@ public class EnemyHitFeedbackUI : MonoBehaviour
         if (sfxAudioSource == null)
         {
             sfxAudioSource = gameObject.AddComponent<AudioSource>();
-            sfxAudioSource.playOnAwake = false;
-            sfxAudioSource.spatialBlend = 0f;
         }
+        sfxAudioSource.playOnAwake = false;
+        sfxAudioSource.loop = false;
+        sfxAudioSource.spatialBlend = 0f;
+        sfxAudioSource.priority = 0; // Prioritas audio tertinggi agar tidak pernah terpotong
+        sfxAudioSource.volume = 1f;
+        sfxAudioSource.ignoreListenerPause = true;
 
         if (bodyHitSound != null && bodyHitSound.loadState == AudioDataLoadState.Unloaded)
         {
