@@ -136,7 +136,9 @@ public class EnemyHitFeedbackUI : MonoBehaviour
         float vol = isHeadshot ? headshotVolume : bodyHitVolume;
         if (clip != null)
         {
+            sfxAudioSource.spatialBlend = 0f;
             sfxAudioSource.PlayOneShot(clip, vol);
+            Debug.Log($"[SFX] Playing hit sound: {clip.name} (headshot={isHeadshot})");
         }
     }
 

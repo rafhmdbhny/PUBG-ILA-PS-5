@@ -117,7 +117,9 @@ public class TombolPintu : MonoBehaviour
         animatorPintu.SetBool(parameterBool.name, statusBaru);
         if (doorSound != null && audioSource != null)
         {
+            audioSource.spatialBlend = 0f;
             audioSource.PlayOneShot(doorSound, doorVolume);
+            Debug.Log($"[SFX] Playing doorSound: {doorSound.name}");
         }
         PerbaruiLabelUI(statusBaru);
         OnAnyDoorToggled?.Invoke(statusBaru);

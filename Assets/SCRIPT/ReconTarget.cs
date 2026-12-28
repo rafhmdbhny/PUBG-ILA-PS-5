@@ -31,12 +31,13 @@ public class ReconTarget : MonoBehaviour
     [SerializeField] private Color revealFlashRed = new Color(0.902f, 0.098f, 0.18f, 1f);
     [SerializeField] private float revealFlashDuration = 0.28f;
     [SerializeField] private AudioClip revealSound;
+    [SerializeField, Range(0f, 1f)] private float revealVolume = 0.95f;
 
     private bool isRevealed;
     private Color baseColor = Color.white;
     private Vector3 baseScale = Vector3.one;
     private Coroutine revealFxCoroutine;
-    private AudioSource audioSource;
+    private AudioSource revealAudioSource;
 
     public string DisplayName => displayName;
     public string RoleLabel => roleLabel;
@@ -59,7 +60,11 @@ public class ReconTarget : MonoBehaviour
         }
 
         baseScale = transform.localScale;
-        audioSource = GetComponent<AudioSource>();
+        revealAudioSource = gameObject.AddComponent<AudioSource>();
+        revealAudioSource.playOnAwake = false;
+        revealAudioSource.loop = false;
+        revealAudioSource.spatialBlend = 0f;
+        revealAudioSource.volume = 1f;
     }
 
     private void Start()
@@ -118,9 +123,10 @@ public class ReconTarget : MonoBehaviour
             revealedMarker.SetActive(true);
         }
 
-        if (revealSound != null && audioSource != null)
+        if (revealSound != null && revealAudioSource != null)
         {
-            audioSource.PlayOneShot(revealSound);
+            revealAudioSource.PlayOneShot(revealSound, revealVolume);
+            Debug.Log($"[SFX] Playing revealSound: {revealSound.name}");
         }
 
         if (revealFxCoroutine != null)
