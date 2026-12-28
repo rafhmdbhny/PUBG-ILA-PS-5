@@ -69,6 +69,7 @@ public class ScoutRecon : MonoBehaviour
 
     private ReconTarget currentTarget;
     private float currentScanProgress;
+    private CharacterSwitchManager switchManager;
     private readonly HashSet<ReconTarget> scannedTargets = new HashSet<ReconTarget>();
     private readonly List<ReconTarget> cachedTargets = new List<ReconTarget>();
     private Coroutine transitionCoroutine;
@@ -113,6 +114,7 @@ public class ScoutRecon : MonoBehaviour
             baseSensitivity = scoutMovement.mouseSensitivity;
         }
 
+        switchManager = FindAnyObjectByType<CharacterSwitchManager>();
         RefreshTargetCache();
         ApplyOverlayInstant(false);
     }
@@ -433,19 +435,31 @@ public class ScoutRecon : MonoBehaviour
             return null;
         }
 
-        // 1. Cek Physics Raycast terlebih dahulu jika NPC memiliki collider
+        // 1. Cek Physics Raycast terlebih dahulu (berhenti di tembok/peti agar tidak scan tembus)
         Ray ray = scoutCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (Physics.Raycast(ray, out RaycastHit hit, maxScanDistance, ~0, QueryTriggerInteraction.Ignore))
+        RaycastHit[] rayHits = Physics.RaycastAll(ray, maxScanDistance, ~0, QueryTriggerInteraction.Ignore);
+        if (rayHits != null && rayHits.Length > 0)
         {
-            ReconTarget hitTarget = hit.collider.GetComponentInParent<ReconTarget>();
-            if (hitTarget != null)
+            Array.Sort(rayHits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < rayHits.Length; i++)
             {
-                bestDistance = hit.distance;
-                return hitTarget;
+                Collider col = rayHits[i].collider;
+                if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root))
+                {
+                    continue;
+                }
+
+                ReconTarget hitTarget = col.GetComponentInParent<ReconTarget>();
+                if (hitTarget != null && !IsTargetDead(hitTarget))
+                {
+                    bestDistance = rayHits[i].distance;
+                    return hitTarget;
+                }
+                break; // Terhalang tembok atau cover
             }
         }
 
-        // 2. Fallback sudut pandang viewport agar NPC Sprite tanpa collider tetap bisa dipindai
+        // 2. Fallback sudut pandang viewport (tetap wajib lolos Line of Sight & target masih hidup)
         if (cachedTargets.Count == 0)
         {
             RefreshTargetCache();
@@ -458,7 +472,7 @@ public class ScoutRecon : MonoBehaviour
         for (int i = 0; i < cachedTargets.Count; i++)
         {
             ReconTarget candidate = cachedTargets[i];
-            if (candidate == null || !candidate.gameObject.activeInHierarchy)
+            if (candidate == null || !candidate.gameObject.activeInHierarchy || IsTargetDead(candidate))
             {
                 continue;
             }
@@ -471,7 +485,7 @@ public class ScoutRecon : MonoBehaviour
             }
 
             float offset = Vector2.Distance(new Vector2(vp.x, vp.y), screenCenter);
-            if (offset < bestViewportOffset)
+            if (offset < bestViewportOffset && HasLineOfSightToTarget(candidate, worldPoint))
             {
                 bestViewportOffset = offset;
                 best = candidate;
@@ -482,6 +496,49 @@ public class ScoutRecon : MonoBehaviour
         return best;
     }
 
+    private static bool IsTargetDead(ReconTarget target)
+    {
+        EnemyGuardAI guard = target != null ? target.GetComponent<EnemyGuardAI>() : null;
+        return guard != null && guard.IsDead;
+    }
+
+    private bool HasLineOfSightToTarget(ReconTarget target, Vector3 targetPoint)
+    {
+        Vector3 origin = scoutCamera.transform.position;
+        Vector3 toTarget = targetPoint - origin;
+        float dist = toTarget.magnitude;
+        if (dist <= 0.1f)
+        {
+            return true;
+        }
+
+        RaycastHit[] hits = Physics.RaycastAll(origin, toTarget / dist, dist, ~0, QueryTriggerInteraction.Ignore);
+        if (hits == null || hits.Length == 0)
+        {
+            return true;
+        }
+
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i].collider;
+            if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root))
+            {
+                continue;
+            }
+
+            if (col.transform.IsChildOf(target.transform))
+            {
+                return true;
+            }
+
+            // Terhalang tembok/peti/pintu terlebih dahulu
+            return false;
+        }
+
+        return true;
+    }
+
     private void UpdateSuspicionMeter()
     {
         float risePressure = 0f;
@@ -490,7 +547,7 @@ public class ScoutRecon : MonoBehaviour
         for (int i = 0; i < cachedTargets.Count; i++)
         {
             ReconTarget t = cachedTargets[i];
-            if (t == null || !t.gameObject.activeInHierarchy)
+            if (t == null || !t.gameObject.activeInHierarchy || IsTargetDead(t))
             {
                 continue;
             }
@@ -519,6 +576,15 @@ public class ScoutRecon : MonoBehaviour
         }
 
         RefreshStealthUI();
+
+        // Konsekuensi loop lembut: jika kecurigaan penuh (100%), reset meter & tarik Scout kembali ke Michael
+        if (suspicionValue >= 100f && switchManager != null && !switchManager.IsMichaelActive)
+        {
+            suspicionValue = 0f;
+            RefreshStealthUI();
+            Debug.Log("[STEALTH] Scout ketahuan 100%! Otomatis kembali ke Michael.");
+            switchManager.TerapkanKarakter(true);
+        }
     }
 
     private void DecaySuspicionOnly()

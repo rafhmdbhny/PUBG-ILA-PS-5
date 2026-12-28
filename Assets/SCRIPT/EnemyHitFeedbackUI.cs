@@ -37,9 +37,10 @@ public class EnemyHitFeedbackUI : MonoBehaviour
 
     [Header("Audio Feedback Hit & Headshot")]
     [SerializeField] private AudioClip bodyHitSound;
-    [SerializeField, Range(0f, 1f)] private float bodyHitVolume = 0.65f;
+    [SerializeField, Range(0f, 1f)] private float bodyHitVolume = 1f;
     [SerializeField] private AudioClip headshotSound;
-    [SerializeField, Range(0f, 1f)] private float headshotVolume = 0.85f;
+    [SerializeField, Range(0f, 1f)] private float headshotVolume = 1f;
+    [SerializeField] private float hitSoundDelay = 0.055f;
 
     private Coroutine hitmarkerCoroutine;
     private Coroutine cameraShakeCoroutine;
@@ -67,6 +68,15 @@ public class EnemyHitFeedbackUI : MonoBehaviour
             sfxAudioSource = gameObject.AddComponent<AudioSource>();
             sfxAudioSource.playOnAwake = false;
             sfxAudioSource.spatialBlend = 0f;
+        }
+
+        if (bodyHitSound != null && bodyHitSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            bodyHitSound.LoadAudioData();
+        }
+        if (headshotSound != null && headshotSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            headshotSound.LoadAudioData();
         }
 
         HideHitmarkerInstant();
@@ -136,9 +146,27 @@ public class EnemyHitFeedbackUI : MonoBehaviour
         float vol = isHeadshot ? headshotVolume : bodyHitVolume;
         if (clip != null)
         {
+            if (clip.loadState == AudioDataLoadState.Unloaded)
+            {
+                clip.LoadAudioData();
+            }
+            StartCoroutine(PlayHitSoundDelayedCoroutine(clip, vol, isHeadshot));
+        }
+    }
+
+    private IEnumerator PlayHitSoundDelayedCoroutine(AudioClip clip, float vol, bool isHeadshot)
+    {
+        if (hitSoundDelay > 0f)
+        {
+            yield return new WaitForSecondsRealtime(hitSoundDelay);
+        }
+
+        if (sfxAudioSource != null && clip != null)
+        {
             sfxAudioSource.spatialBlend = 0f;
-            sfxAudioSource.PlayOneShot(clip, vol);
-            Debug.Log($"[SFX] Playing hit sound: {clip.name} (headshot={isHeadshot})");
+            sfxAudioSource.volume = 1f;
+            sfxAudioSource.PlayOneShot(clip, Mathf.Clamp01(vol));
+            Debug.Log($"[SFX] Playing hit sound: {clip.name} (headshot={isHeadshot}, vol={vol})");
         }
     }
 
@@ -313,12 +341,19 @@ public class EnemyHitFeedbackUI : MonoBehaviour
 
     private IEnumerator HitStopCoroutine(float duration, float slowScale)
     {
+        // Jangan menimpa Time.timeScale = 0 jika sedang Pause Menu
+        if (Time.timeScale <= 0f)
+        {
+            yield break;
+        }
+
         int myToken = ++hitStopToken;
+        float restoreScale = Time.timeScale;
         Time.timeScale = Mathf.Clamp(slowScale, 0.01f, 1f);
         yield return new WaitForSecondsRealtime(Mathf.Clamp(duration, 0.01f, 0.1f));
-        if (myToken == hitStopToken)
+        if (myToken == hitStopToken && Time.timeScale > 0f)
         {
-            Time.timeScale = 1f;
+            Time.timeScale = restoreScale;
         }
     }
 

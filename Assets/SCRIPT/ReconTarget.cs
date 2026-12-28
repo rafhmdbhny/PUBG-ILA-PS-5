@@ -65,6 +65,11 @@ public class ReconTarget : MonoBehaviour
         revealAudioSource.loop = false;
         revealAudioSource.spatialBlend = 0f;
         revealAudioSource.volume = 1f;
+
+        if (revealSound != null && revealSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            revealSound.LoadAudioData();
+        }
     }
 
     private void Start()

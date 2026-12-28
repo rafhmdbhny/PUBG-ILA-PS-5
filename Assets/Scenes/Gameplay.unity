@@ -514,7 +514,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHealth: 100
   currentHealth: 100
-  enableDebugKeys: 1
+  autoResetOnDeath: 1
+  autoResetDelay: 1
+  enableDebugKeys: 0
 --- !u!4 &53102609 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2e0a1371da7b45c4f92220347776f716, type: 3}
@@ -1975,7 +1977,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHealth: 100
   currentHealth: 100
-  enableDebugKeys: 1
+  autoResetOnDeath: 1
+  autoResetDelay: 1
+  enableDebugKeys: 0
 --- !u!1001 &549219685
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4289,7 +4293,7 @@ AudioSource:
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
-  Loop: 1
+  Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
@@ -15467,7 +15471,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 1
-  MinDistance: 1
+  MinDistance: 14
   MaxDistance: 60
   Pan2D: 0
   rolloffMode: 0
@@ -15503,7 +15507,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.35
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -15637,9 +15641,10 @@ MonoBehaviour:
   shakeDuration: 0.14
   shakeAmplitude: 0.045
   bodyHitSound: {fileID: 8300000, guid: 8bf5a2edcc9ae2b418c176375fda3262, type: 3}
-  bodyHitVolume: 0.65
+  bodyHitVolume: 1
   headshotSound: {fileID: 8300000, guid: d23a94e60f65e8e4caab239088a0b7ae, type: 3}
-  headshotVolume: 0.85
+  headshotVolume: 1
+  hitSoundDelay: 0.055
 --- !u!1 &1900001310
 GameObject:
   m_ObjectHideFlags: 0
@@ -16788,7 +16793,7 @@ MonoBehaviour:
   waypointArrowImage: {fileID: 1900001713}
   waypointBadgeAccentImage: {fileID: 1900001717}
   doorButtonTarget: {fileID: 564177462}
-  doorButtonOffset: {x: 0, y: 0.75, z: 0}
+  doorButtonOffset: {x: 0, y: 0.95, z: -1.25}
   guardTarget: {fileID: 218048255}
   guardTargetOffset: {x: 0, y: 2.85, z: 0}
   mafiaTarget: {fileID: 1318593896}
@@ -46981,7 +46986,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 1
-  MinDistance: 1
+  MinDistance: 14
   MaxDistance: 60
   Pan2D: 0
   rolloffMode: 0
@@ -47017,7 +47022,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0.35
       inSlope: 0
       outSlope: 0
       tangentMode: 0

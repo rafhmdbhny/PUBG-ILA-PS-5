@@ -43,7 +43,7 @@ public class TutorialManager : MonoBehaviour
     [SerializeField] private Image waypointArrowImage;
     [SerializeField] private Image waypointBadgeAccentImage;
     [SerializeField] private Transform doorButtonTarget;
-    [SerializeField] private Vector3 doorButtonOffset = new Vector3(0f, 0.75f, 0f);
+    [SerializeField] private Vector3 doorButtonOffset = new Vector3(0f, 0.95f, -1.25f);
     [SerializeField] private Transform guardTarget;
     [SerializeField] private Vector3 guardTargetOffset = new Vector3(0f, 2.85f, 0f);
     [SerializeField] private Transform mafiaTarget;
@@ -74,6 +74,7 @@ public class TutorialManager : MonoBehaviour
     private bool enemyKilledFlag;
     private bool switchedToScoutFlag;
     private bool targetScannedFlag;
+    private EnemyGuardAI mafiaGuard;
 
     private Vector2 baseAnchoredPos;
     private bool hasBasePos;
@@ -160,6 +161,11 @@ public class TutorialManager : MonoBehaviour
             tutorialGuard = FindAnyObjectByType<EnemyGuardAI>();
         }
 
+        if (mafiaGuard == null && mafiaTarget != null)
+        {
+            mafiaGuard = mafiaTarget.GetComponent<EnemyGuardAI>();
+        }
+
         if (michaelTransform == null)
         {
             MichaelMovement mm = FindAnyObjectByType<MichaelMovement>();
@@ -175,9 +181,10 @@ public class TutorialManager : MonoBehaviour
         }
 
         // Lindungi pemain selama Step 1-3 (atau sebelum pintu dibuka)
-        if (tutorialGuard != null && !doorOpenedFlag)
+        if (!doorOpenedFlag)
         {
-            tutorialGuard.SetCombatEnabled(false);
+            if (tutorialGuard != null) tutorialGuard.SetCombatEnabled(false);
+            if (mafiaGuard != null) mafiaGuard.SetCombatEnabled(false);
         }
 
         if (skipHintText != null)
@@ -294,6 +301,13 @@ public class TutorialManager : MonoBehaviour
     private void HandleEnemyKilled(EnemyHitData killData)
     {
         enemyKilledFlag = true;
+
+        // Cegah soft-lock Step 6 jika Bos Mafia terlanjur mati sebelum di-scan Scout
+        if (mafiaGuard != null && killData.Enemy == mafiaGuard && !targetScannedFlag)
+        {
+            targetScannedFlag = true;
+            Debug.Log("[TUTORIAL] Target Mafia sudah tereliminasi lebih awal; Step 6 ditandai selesai agar tidak soft-lock.");
+        }
     }
 
     private void HandleTargetScanned(ReconTarget target)
@@ -306,6 +320,10 @@ public class TutorialManager : MonoBehaviour
         if (tutorialGuard != null)
         {
             tutorialGuard.SetCombatEnabled(true);
+        }
+        if (mafiaGuard != null)
+        {
+            mafiaGuard.SetCombatEnabled(true);
         }
     }
 

@@ -110,7 +110,17 @@ public class SniperShoot : MonoBehaviour
         if (audioSource != null)
         {
             audioSource.playOnAwake = false;
+            audioSource.loop = false;
             audioSource.spatialBlend = 0f;
+        }
+
+        if (shootSound != null && shootSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            shootSound.LoadAudioData();
+        }
+        if (reloadSound != null && reloadSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            reloadSound.LoadAudioData();
         }
 
         if (weaponTransform != null)

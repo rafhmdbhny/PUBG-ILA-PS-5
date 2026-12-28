@@ -19,9 +19,11 @@ public class TombolPintu : MonoBehaviour
     [Header("Audio Pintu")]
     [SerializeField] private AudioClip doorSound;
     [SerializeField, Range(0f, 1f)] private float doorVolume = 0.75f;
+    [SerializeField] private float toggleCooldown = 0.85f;
 
     private BoxCollider triggerCollider;
     private AudioSource audioSource;
+    private float nextToggleTime;
 
     private void Awake()
     {
@@ -44,6 +46,10 @@ public class TombolPintu : MonoBehaviour
         body.isKinematic = true;
         body.useGravity = false;
         body.constraints = RigidbodyConstraints.FreezeAll;
+        if (doorSound != null && doorSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            doorSound.LoadAudioData();
+        }
     }
 
     private void Start()
@@ -57,7 +63,8 @@ public class TombolPintu : MonoBehaviour
     private void Update()
     {
         // Kalau pemain ada di dalam area trigger tombol dan menekan huruf E
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        bool ePressed = (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.E);
+        if (ePressed)
         {
             CobaTekanTombol();
         }
@@ -94,6 +101,11 @@ public class TombolPintu : MonoBehaviour
 
     public void TekanTombol()
     {
+        if (Time.time < nextToggleTime)
+        {
+            return;
+        }
+
         if (animatorPintu == null)
         {
             Debug.LogError("Animator PintuGanda belum dipasang pada tombol.", this);
@@ -113,6 +125,7 @@ public class TombolPintu : MonoBehaviour
         }
 
         // Toggle: kalau tertutup jadi terbuka, kalau terbuka jadi tertutup
+        nextToggleTime = Time.time + Mathf.Max(0.1f, toggleCooldown);
         bool statusBaru = !animatorPintu.GetBool(parameterBool.name);
         animatorPintu.SetBool(parameterBool.name, statusBaru);
         if (doorSound != null && audioSource != null)

@@ -11,9 +11,13 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private float maxHealth = 100f;
     [SerializeField] private float currentHealth = 100f;
 
+    [Header("Loop / Reset Saat Kalah")]
+    [SerializeField] private bool autoResetOnDeath = true;
+    [SerializeField] private float autoResetDelay = 1.0f;
+
     [Header("Tes Cepat (Opsional)")]
     [Tooltip("Jika aktif: F9 untuk tes kena damage, F10 untuk tes heal")]
-    [SerializeField] private bool enableDebugKeys = true;
+    [SerializeField] private bool enableDebugKeys = false;
 
     public event Action<float, float> OnHealthChanged;
     public event Action OnPlayerDied;
@@ -62,7 +66,11 @@ public class PlayerHealth : MonoBehaviour
         if (IsDead)
         {
             OnPlayerDied?.Invoke();
-            Debug.Log("Michael kalah (HP = 0)!", this);
+            Debug.Log($"{name} kalah (HP = 0)!", this);
+            if (autoResetOnDeath)
+            {
+                Invoke(nameof(ResetHealth), Mathf.Max(0.2f, autoResetDelay));
+            }
         }
     }
 

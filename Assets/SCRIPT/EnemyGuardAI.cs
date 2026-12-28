@@ -95,6 +95,14 @@ public class EnemyGuardAI : MonoBehaviour
         currentHealth = maxHealth;
         startPos = transform.position;
         moveDirection = transform.right.sqrMagnitude > 0.001f ? transform.right.normalized : Vector3.right;
+        if (shootSound != null && shootSound.loadState == AudioDataLoadState.Unloaded)
+        {
+            shootSound.LoadAudioData();
+        }
+        if (audioSource != null)
+        {
+            audioSource.spatialBlend = 0.25f;
+        }
         ApplyGrayscale(false);
     }
 
@@ -109,8 +117,8 @@ public class EnemyGuardAI : MonoBehaviour
         combatEnabled = enabled;
         if (enabled && wasDisabled)
         {
-            // Beri jeda singkat agar pemain sempat bereaksi saat pintu baru terbuka / masuk Step 4
-            nextFireTime = Mathf.Max(nextFireTime, Time.time + 0.65f);
+            // Beri jeda acak singkat agar penjaga & Bos tidak menembak di frame yang sama persis
+            nextFireTime = Mathf.Max(nextFireTime, Time.time + UnityEngine.Random.Range(0.65f, 1.35f));
         }
     }
 
@@ -236,7 +244,7 @@ public class EnemyGuardAI : MonoBehaviour
 
         if (shootSound != null && audioSource != null)
         {
-            audioSource.PlayOneShot(shootSound);
+            audioSource.PlayOneShot(shootSound, 0.9f);
         }
 
         if (UnityEngine.Random.value <= hitChance)

@@ -44,6 +44,10 @@ public class MichaelMovement : MonoBehaviour
 
         if (walkSound != null)
         {
+            if (walkSound.loadState == AudioDataLoadState.Unloaded)
+            {
+                walkSound.LoadAudioData();
+            }
             footstepAudioSource = gameObject.AddComponent<AudioSource>();
             footstepAudioSource.clip = walkSound;
             footstepAudioSource.loop = true;
