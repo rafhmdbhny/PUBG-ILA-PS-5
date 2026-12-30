@@ -113,13 +113,16 @@ public class ReconTarget : MonoBehaviour
         }
 
         // Setelah penyamaran dibongkar Scout, hentikan tembakan tapi tetap biarkan Boss bergerak keliling
-        if (disableCombatOnReveal)
+        // Jika ada Tower Merah Escape (Mission 1), langsung picu Bos Mafia kabur ke sana!
+        EnemyGuardAI guardAI = GetComponent<EnemyGuardAI>();
+        if (disableCombatOnReveal && guardAI != null)
         {
-            EnemyGuardAI guardAI = GetComponent<EnemyGuardAI>();
-            if (guardAI != null)
-            {
-                guardAI.DisableCombatPermanently();
-            }
+            guardAI.DisableCombatPermanently();
+        }
+
+        if (BossEscapeZone.ActiveZone != null && BossEscapeZone.ActiveZone.TriggerEscapeWhenRevealed && guardAI != null)
+        {
+            BossEscapeZone.ActiveZone.TriggerBossEscape(guardAI);
         }
 
         // Nyalakan penanda merah di atas kepala agar tetap terlihat saat pindah ke Michael

@@ -33,6 +33,13 @@ public class EnemyGuardAI : MonoBehaviour
     private Vector3 moveDirection;
     private Vector3 baseScale;
 
+    [Header("Pelarian Bos Mafia (Opsional - Mission 1)")]
+    [SerializeField] private float escapeSpeed = 2.6f;
+    private bool isEscaping;
+    private Transform escapeTarget;
+    private Transform[] escapeWaypoints;
+    private int currentWaypointIndex;
+
     [Header("Tembak Pemain & Line of Sight (Anti Tembus Tembok)")]
     [SerializeField] private bool combatEnabled = true;
     [SerializeField] private bool enableCombatWhenDoorOpens = true;
@@ -63,6 +70,7 @@ public class EnemyGuardAI : MonoBehaviour
 
     public bool IsDead => isDead;
     public bool IsCombatEnabled => combatEnabled;
+    public bool IsEscaping => isEscaping;
     public float CurrentHealth => currentHealth;
     public string DisplayName => string.IsNullOrWhiteSpace(enemyDisplayName)
         ? gameObject.name.ToUpperInvariant()
@@ -153,6 +161,92 @@ public class EnemyGuardAI : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Memulai pelarian Bos Mafia menuju zona Tower Merah (melewati waypoints opsional di bidang XZ).
+    /// </summary>
+    public void StartEscape(Transform target, Transform[] waypoints = null)
+    {
+        if (isDead || target == null)
+        {
+            return;
+        }
+
+        isEscaping = true;
+        escapeTarget = target;
+        escapeWaypoints = waypoints;
+        currentWaypointIndex = 0;
+
+        // Lewati waypoint yang sudah lebih jauh di belakang posisi musuh agar tidak berbalik ke arah salah
+        if (escapeWaypoints != null && escapeWaypoints.Length > 0)
+        {
+            float distToFinal = HorizontalDistance(transform.position, target.position);
+            while (currentWaypointIndex < escapeWaypoints.Length)
+            {
+                Transform wp = escapeWaypoints[currentWaypointIndex];
+                if (wp == null)
+                {
+                    currentWaypointIndex++;
+                    continue;
+                }
+                float wpDistToFinal = HorizontalDistance(wp.position, target.position);
+                if (wpDistToFinal > distToFinal)
+                {
+                    currentWaypointIndex++;
+                    continue;
+                }
+                break;
+            }
+        }
+
+        Debug.Log($"{name} mulai melarikan diri menuju {target.name}!");
+    }
+
+    private static float HorizontalDistance(Vector3 a, Vector3 b)
+    {
+        float dx = a.x - b.x;
+        float dz = a.z - b.z;
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    private void UpdateEscapeMovement()
+    {
+        if (escapeTarget == null)
+        {
+            return;
+        }
+
+        Vector3 dest = escapeTarget.position;
+        if (escapeWaypoints != null && currentWaypointIndex < escapeWaypoints.Length)
+        {
+            Transform wp = escapeWaypoints[currentWaypointIndex];
+            if (wp != null)
+            {
+                if (HorizontalDistance(transform.position, wp.position) <= 1.25f)
+                {
+                    currentWaypointIndex++;
+                }
+                else
+                {
+                    dest = wp.position;
+                }
+            }
+            else
+            {
+                currentWaypointIndex++;
+            }
+        }
+
+        Vector3 currentPos = transform.position;
+        Vector3 flatTarget = new Vector3(dest.x, currentPos.y, dest.z);
+        Vector3 toDest = flatTarget - currentPos;
+        float dist = toDest.magnitude;
+        if (dist > 0.1f)
+        {
+            float step = Mathf.Min(dist, Mathf.Max(0.2f, escapeSpeed) * Time.deltaTime);
+            transform.position = currentPos + (toDest / dist) * step;
+        }
+    }
+
     private void Update()
     {
         if (isDead)
@@ -160,9 +254,17 @@ public class EnemyGuardAI : MonoBehaviour
             return;
         }
 
-        // 1. Gerak strafe kanan - kiri (arah dikunci agar tidak kacau oleh SpriteBillboard)
-        float offset = Mathf.Sin(Time.time * moveSpeed) * moveDistance;
-        transform.position = startPos + moveDirection * offset;
+        // 1. Jika sedang mode kabur (Mission 1 Tower Merah), lari ke waypoint/target pelarian
+        if (isEscaping)
+        {
+            UpdateEscapeMovement();
+        }
+        else
+        {
+            // Gerak strafe kanan - kiri (arah dikunci agar tidak kacau oleh SpriteBillboard)
+            float offset = Mathf.Sin(Time.time * moveSpeed) * moveDistance;
+            transform.position = startPos + moveDirection * offset;
+        }
 
         // 2. Cari pemain aktif & pastikan TIDAK terhalang tembok/pintu sebelum menembak
         if (combatEnabled && Time.time >= nextFireTime)
@@ -304,6 +406,7 @@ public class EnemyGuardAI : MonoBehaviour
     private void Die(EnemyHitData killData)
     {
         isDead = true;
+        isEscaping = false;
         currentHealth = 0f;
 
         // Matikan semua collider hitbox agar tidak menghalangi tembakan berikutnya
