@@ -218,7 +218,7 @@ public class EnemyGuardAI : MonoBehaviour
         for (int i = 0; i < hits.Length; i++)
         {
             Collider col = hits[i].collider;
-            if (col == null || col.transform.IsChildOf(transform))
+            if (col == null || col.transform.IsChildOf(transform) || col.GetComponent<PlayerOnlyBarrier>() != null)
             {
                 continue;
             }

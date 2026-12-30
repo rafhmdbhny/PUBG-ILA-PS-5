@@ -91,7 +91,7 @@ public class BulletProjectile : MonoBehaviour
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider col = hits[i].collider;
-                if (col == null || col.CompareTag("Player"))
+                if (col == null || col.CompareTag("Player") || col.GetComponent<PlayerOnlyBarrier>() != null)
                 {
                     continue;
                 }

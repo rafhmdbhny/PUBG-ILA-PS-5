@@ -446,7 +446,7 @@ public class ScoutRecon : MonoBehaviour
             for (int i = 0; i < rayHits.Length; i++)
             {
                 Collider col = rayHits[i].collider;
-                if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root))
+                if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root) || col.GetComponent<PlayerOnlyBarrier>() != null)
                 {
                     continue;
                 }
@@ -524,7 +524,7 @@ public class ScoutRecon : MonoBehaviour
         for (int i = 0; i < hits.Length; i++)
         {
             Collider col = hits[i].collider;
-            if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root))
+            if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root) || col.GetComponent<PlayerOnlyBarrier>() != null)
             {
                 continue;
             }
@@ -570,7 +570,8 @@ public class ScoutRecon : MonoBehaviour
 
         if (risePressure > 0.05f)
         {
-            suspicionValue = Mathf.Clamp(suspicionValue + risePressure * suspicionRiseRate * Time.deltaTime, 0f, 100f);
+            float crouchStealthFactor = (scoutMovement != null && scoutMovement.IsCrouching) ? 0.55f : 1f;
+            suspicionValue = Mathf.Clamp(suspicionValue + risePressure * crouchStealthFactor * suspicionRiseRate * Time.deltaTime, 0f, 100f);
         }
         else
         {
