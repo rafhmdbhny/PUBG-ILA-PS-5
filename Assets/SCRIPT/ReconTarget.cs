@@ -80,6 +80,11 @@ public class ReconTarget : MonoBehaviour
         {
             targetSpriteRenderer.sprite = disguisedSprite;
             ApplyScale(disguisedScale);
+            SyncHitboxesToCurrentSprite(usingDisguise: true);
+        }
+        else
+        {
+            SyncHitboxesToCurrentSprite(usingDisguise: false);
         }
 
         if (revealedMarker != null)
@@ -110,6 +115,7 @@ public class ReconTarget : MonoBehaviour
         {
             targetSpriteRenderer.sprite = trueSprite;
             ApplyScale(trueScale);
+            SyncHitboxesToCurrentSprite(usingDisguise: false);
         }
 
         // Setelah penyamaran dibongkar Scout, hentikan tembakan tapi tetap biarkan Boss bergerak keliling
@@ -157,6 +163,77 @@ public class ReconTarget : MonoBehaviour
         else
         {
             transform.localScale = newScale;
+        }
+    }
+
+    /// <summary>
+    /// Menyesuaikan posisi & ukuran BodyHitbox/HeadHitbox agar selalu menutupi seluruh sprite
+    /// baik saat Bos Mafia menyamar (Friend.png, scale 1) maupun saat wujud asli (DoodleMafiaNoir.png).
+    /// </summary>
+    private void SyncHitboxesToCurrentSprite(bool usingDisguise)
+    {
+        EnemyHitbox[] hitboxes = GetComponentsInChildren<EnemyHitbox>(true);
+        if (hitboxes == null || hitboxes.Length == 0)
+        {
+            return;
+        }
+
+        bool isRevealedMafia = isMafia && !usingDisguise;
+        // Scale karakter aktif (Z = 1 memengaruhi SphereCollider radius Unity karena diambil nilai max axis)
+        float sx = Mathf.Max(0.05f, Mathf.Abs(baseScale.x));
+        float sy = Mathf.Max(0.05f, Mathf.Abs(baseScale.y));
+        float sz = Mathf.Max(0.05f, Mathf.Abs(baseScale.z));
+        float maxAxis = Mathf.Max(sx, Mathf.Max(sy, sz));
+
+        for (int i = 0; i < hitboxes.Length; i++)
+        {
+            EnemyHitbox hb = hitboxes[i];
+            if (hb == null)
+            {
+                continue;
+            }
+
+            if (hb.isHeadshot)
+            {
+                SphereCollider sc = hb.GetComponent<SphereCollider>();
+                if (sc != null)
+                {
+                    if (isRevealedMafia)
+                    {
+                        // DoodleMafiaNoir.png: kepala + topi fedora (world Y ~ 0.45..2.23)
+                        hb.transform.localPosition = new Vector3(-0.05f / sx, 1.31f / sy, 0f);
+                        sc.center = Vector3.zero;
+                        sc.radius = 0.92f / maxAxis;
+                    }
+                    else
+                    {
+                        // Friend.png: kepala + rambut + daun (world Y ~ 0.00..1.84)
+                        hb.transform.localPosition = new Vector3(-0.04f / sx, 0.92f / sy, 0f);
+                        sc.center = Vector3.zero;
+                        sc.radius = 0.92f / maxAxis;
+                    }
+                }
+            }
+            else
+            {
+                BoxCollider bc = hb.GetComponent<BoxCollider>();
+                if (bc != null)
+                {
+                    hb.transform.localPosition = Vector3.zero;
+                    if (isRevealedMafia)
+                    {
+                        // DoodleMafiaNoir.png: jas + lengan + kaki penuh (world 3.12 x 2.64 x 1.00)
+                        bc.center = new Vector3(-0.06f / sx, -0.80f / sy, 0f);
+                        bc.size = new Vector3(3.12f / sx, 2.64f / sy, 1.00f / sz);
+                    }
+                    else
+                    {
+                        // Friend.png: torso + senjata + kaki penuh (world 1.96 x 1.72 x 0.85)
+                        bc.center = new Vector3(-0.06f / sx, -0.78f / sy, 0f);
+                        bc.size = new Vector3(1.96f / sx, 1.72f / sy, 0.85f / sz);
+                    }
+                }
+            }
         }
     }
 
