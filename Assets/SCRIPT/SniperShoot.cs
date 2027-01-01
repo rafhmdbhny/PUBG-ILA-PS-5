@@ -347,17 +347,18 @@ public class SniperShoot : MonoBehaviour
             return;
         }
 
-        // Raycast tepat dari titik tengah layar (0.5, 0.5) & abaikan seluruh collider pemain sendiri
+        // Raycast tepat dari titik tengah layar (0.5, 0.5) & abaikan HANYA collider karakter Michael sendiri
+        // (bukan transform.root agar musuh yang satu parent "Pemain" dengan Michael tidak ikut terabaikan!)
         Ray aimRay = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         Vector3 targetPoint = aimRay.origin + aimRay.direction * maxAimDistance;
         bool hasValidHit = false;
         RaycastHit exactHit = default;
+        Transform shooterRoot = GetShooterCharacterRoot();
 
         RaycastHit[] hits = Physics.RaycastAll(aimRay, maxAimDistance, ~0, QueryTriggerInteraction.Ignore);
         if (hits != null && hits.Length > 0)
         {
             Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-            Transform shooterRoot = transform.root;
 
             for (int i = 0; i < hits.Length; i++)
             {
@@ -426,8 +427,25 @@ public class SniperShoot : MonoBehaviour
         }
         else
         {
-            projectile.Initialize(bulletSpeed, shootDir, transform.root);
+            projectile.Initialize(bulletSpeed, shootDir, shooterRoot);
         }
+    }
+
+    private Transform GetShooterCharacterRoot()
+    {
+        PlayerHealth ownerHealth = GetComponentInParent<PlayerHealth>();
+        if (ownerHealth != null)
+        {
+            return ownerHealth.transform;
+        }
+
+        MichaelMovement ownerMove = GetComponentInParent<MichaelMovement>();
+        if (ownerMove != null)
+        {
+            return ownerMove.transform;
+        }
+
+        return transform;
     }
 
     private bool IsWeaponHidden()

@@ -36,6 +36,7 @@ public class EnemyGuardAI : MonoBehaviour
     [Header("Pelarian Bos Mafia (Opsional - Mission 1)")]
     [SerializeField] private float escapeSpeed = 2.6f;
     private bool isEscaping;
+    private bool useExternalMovement;
     private Transform escapeTarget;
     private Transform[] escapeWaypoints;
     private int currentWaypointIndex;
@@ -72,6 +73,23 @@ public class EnemyGuardAI : MonoBehaviour
     public bool IsCombatEnabled => combatEnabled;
     public bool IsEscaping => isEscaping;
     public float CurrentHealth => currentHealth;
+
+    /// <summary>
+    /// Memungkinkan script eksternal (mis. EscortConvoyManager) menggerakkan NPC secara mulus tanpa ditimpa strafe sinusoidal.
+    /// </summary>
+    public void SetExternalMovement(bool external)
+    {
+        useExternalMovement = external;
+        if (!external)
+        {
+            startPos = transform.position;
+        }
+    }
+
+    public void SetEscapeSpeed(float newSpeed)
+    {
+        escapeSpeed = Mathf.Max(0.5f, newSpeed);
+    }
     public string DisplayName => string.IsNullOrWhiteSpace(enemyDisplayName)
         ? gameObject.name.ToUpperInvariant()
         : enemyDisplayName.ToUpperInvariant();
@@ -172,6 +190,7 @@ public class EnemyGuardAI : MonoBehaviour
         }
 
         isEscaping = true;
+        useExternalMovement = false;
         escapeTarget = target;
         escapeWaypoints = waypoints;
         currentWaypointIndex = 0;
@@ -259,7 +278,7 @@ public class EnemyGuardAI : MonoBehaviour
         {
             UpdateEscapeMovement();
         }
-        else
+        else if (!useExternalMovement)
         {
             // Gerak strafe kanan - kiri (arah dikunci agar tidak kacau oleh SpriteBillboard)
             float offset = Mathf.Sin(Time.time * moveSpeed) * moveDistance;

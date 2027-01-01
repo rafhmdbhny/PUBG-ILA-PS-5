@@ -443,10 +443,11 @@ public class ScoutRecon : MonoBehaviour
         if (rayHits != null && rayHits.Length > 0)
         {
             Array.Sort(rayHits, (a, b) => a.distance.CompareTo(b.distance));
+            Transform selfRoot = GetScoutCharacterRoot();
             for (int i = 0; i < rayHits.Length; i++)
             {
                 Collider col = rayHits[i].collider;
-                if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root) || col.GetComponent<PlayerOnlyBarrier>() != null)
+                if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(selfRoot) || col.GetComponent<PlayerOnlyBarrier>() != null)
                 {
                     continue;
                 }
@@ -521,10 +522,11 @@ public class ScoutRecon : MonoBehaviour
         }
 
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        Transform selfRoot = GetScoutCharacterRoot();
         for (int i = 0; i < hits.Length; i++)
         {
             Collider col = hits[i].collider;
-            if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(transform.root) || col.GetComponent<PlayerOnlyBarrier>() != null)
+            if (col == null || col.CompareTag("Player") || col.transform.IsChildOf(selfRoot) || col.GetComponent<PlayerOnlyBarrier>() != null)
             {
                 continue;
             }
@@ -539,6 +541,12 @@ public class ScoutRecon : MonoBehaviour
         }
 
         return true;
+    }
+
+    private Transform GetScoutCharacterRoot()
+    {
+        PlayerHealth ownerHealth = GetComponentInParent<PlayerHealth>();
+        return ownerHealth != null ? ownerHealth.transform : transform;
     }
 
     private void UpdateSuspicionMeter()

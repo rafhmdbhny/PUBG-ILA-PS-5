@@ -64,6 +64,37 @@ public class BossEscapeZone : MonoBehaviour
 
     public bool TriggerEscapeWhenRevealed => triggerEscapeWhenRevealed;
     public Transform[] EscapeWaypoints => escapeWaypoints;
+    public bool IsFailed => isFailed;
+
+    /// <summary>
+    /// Dipanggil oleh EscortConvoyManager saat pemain sudah menang agar trigger kekalahan tidak aktif lagi.
+    /// </summary>
+    public void SetMissionEndedExternal()
+    {
+        isFailed = true;
+    }
+
+    /// <summary>
+    /// Memicu overlay Mission Failed dengan teks alasan khusus (mis. Bos Mafia masuk Gudang 02).
+    /// </summary>
+    public void TriggerMissionFailedWithReason(string customTitle, string customSubLabel)
+    {
+        if (isFailed)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(customTitle))
+        {
+            failTitleLabel = customTitle;
+        }
+        if (!string.IsNullOrWhiteSpace(customSubLabel))
+        {
+            failSubLabel = customSubLabel;
+        }
+
+        TriggerMissionFailed(mafiaBossTarget);
+    }
 
     private void Awake()
     {
